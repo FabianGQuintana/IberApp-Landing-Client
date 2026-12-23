@@ -1,4 +1,4 @@
-// Shapes of the admin endpoints (IberaReclamos.Application.DTOs.Report / ReportCategory / User).
+// Shapes of the admin endpoints (IberaParque.Application.DTOs.Report / ReportCategory / User).
 // Enums travel as strings (JsonStringEnumConverter).
 
 export type ReportStatus = "Pending" | "Done" | "Canceled";

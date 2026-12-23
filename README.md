@@ -15,7 +15,7 @@ La guía de implementación es la fuente de verdad: [`docs/GUIA_IMPLEMENTACION.m
 | 4 | Minijuegos (*Aprender jugando*): Canales limpios y Señales del agua | ✅ (Cielo oscuro y Voces de la noche: próximamente) |
 | 5 | Coreografía de scroll | ✅ |
 | 6 | Uso sin conexión (service worker) y deploy en Vercel | ✅ |
-| 6 | Backend [IberaReclamos](https://github.com/FabianGQuintana/IBERA-Rangers-API) (recibe las valoraciones) | ✅ (falta publicarlo en Railway) |
+| 6 | Backend [IberaParque](https://github.com/FabianGQuintana/IBERA-Rangers-API) (recibe las valoraciones) | ✅ (falta publicarlo en Railway) |
 | 6 | Estado real de los caminos | ⏳ pendiente |
 
 ## ⚠️ Decisión pactada: los minijuegos no son los de la landing v6
@@ -38,7 +38,7 @@ Este proyecto usa una versión de Next.js con cambios incompatibles: ante cualqu
 
 1. En Vercel: **Add New → Project**, importar este repositorio. Framework: Next.js (se detecta solo). No hace falta cambiar comandos: `npm run build` ya copia el worker de MapLibre.
 2. Variables de entorno (ver `.env.example`):
-   - `NEXT_PUBLIC_API_URL`: URL del backend IberaReclamos. Vacía = modo demo (el formulario "Valorar" no envía nada).
+   - `NEXT_PUBLIC_API_URL`: URL del backend IberaParque. Vacía = modo demo (el formulario "Valorar" no envía nada).
    - `NEXT_PUBLIC_MAPTILER_KEY`: opcional, mapas de MapTiler en vez de Esri.
    - `NEXT_PUBLIC_SITE_URL`: opcional; si queda vacía se usa el dominio de producción de Vercel.
 3. El backend tiene que permitir por CORS el dominio de Vercel (y `http://localhost:3000` para desarrollo).
