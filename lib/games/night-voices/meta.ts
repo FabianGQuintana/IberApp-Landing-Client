@@ -47,12 +47,12 @@ export const ANIMALS: Record<AnimalId, AnimalInfo> = {
   },
   frogs: {
     name: "Ranas del estero",
-    sound: "Un coro de \"tuc-tuc\" cortos y rápidos, de varias voces a la vez.",
+    sound: "Un coro de croares ásperos, \"crrrc-crrrc\", de muchas ranitas a la vez, con algún \"toc\" grave por debajo.",
     fact: "Las ranas cantan para encontrar pareja. Un estero que canta de noche es un estero con agua sana: son de los primeros en desaparecer cuando se contamina.",
   },
   lapwing: {
     name: "Tero",
-    sound: "Un \"teu-teu-teu\" agudo y alarmado, rápido.",
+    sound: "Un grito metálico y estridente, \"kek-kek… tero-tero\", repetido y apurado.",
     fact: "El tero grita cuando algo se acerca a su nido, de día y de noche. Es la alarma del campo: si grita, alguien anda cerca.",
   },
 };

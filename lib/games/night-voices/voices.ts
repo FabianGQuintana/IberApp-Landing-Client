@@ -78,6 +78,28 @@ function noise(audio: GameAudio, at: number, { ms, low, high, volume = 0.3 }: { 
   source.stop(at + seconds);
 }
 
+/**
+ * A pulsed call (frogs' "crrrc"): `pulses` very short clicks of a tone at `rate` per second, rising or falling from
+ * `from` to `to` over the call. Each click has its own envelope, which is what makes it sound grainy and not whistled.
+ */
+function trill(audio: GameAudio, at: number, { from, to = from, pulses, rate, volume = 0.22, type = "triangle" }: { from: number; to?: number; pulses: number; rate: number; volume?: number; type?: OscillatorType }) {
+  for (let i = 0; i < pulses; i++) {
+    const k = pulses > 1 ? i / (pulses - 1) : 0;
+    const f = from * Math.pow(to / from, k);
+    // Louder in the middle of the call, like a real croak.
+    const v = volume * (0.55 + 0.45 * Math.sin(Math.PI * k));
+    tone(audio, at + i / rate, { type, from: f, to: f * 0.92, ms: Math.max(6, 1000 / rate - 6), volume: v });
+  }
+  return pulses / rate;
+}
+
+/** A harsh, metallic note (the lapwing's "kek"): a buzzy sawtooth plus a detuned square, through a bright filter. */
+function harsh(audio: GameAudio, at: number, { from, to, ms, volume }: { from: number; to: number; ms: number; volume: number }) {
+  tone(audio, at, { type: "sawtooth", from, to, ms, volume, filter: 5_200 });
+  tone(audio, at, { type: "square", from: from * 1.02, to: to * 1.02, ms, volume: volume * 0.55, filter: 4_200 });
+  tone(audio, at, { type: "sine", from: from / 2, to: to / 2, ms, volume: volume * 0.6 });
+}
+
 export const SYNTH: Record<AnimalId, Voice> = {
   // Five descending, wavering notes.
   urutau: (audio, at) => {
@@ -127,16 +149,34 @@ export const SYNTH: Record<AnimalId, Voice> = {
     }
     return 2.8;
   },
-  // A chorus of short "tuc" pulses, two voices.
+  // A night chorus of the estero: small tree frogs' grainy "crrrc-crrrc" at three pitches, overlapping, and the rana
+  // criolla's low "toc" underneath.
   frogs: (audio, at) => {
-    for (let i = 0; i < 18; i++) tone(audio, at + i * 0.13, { from: 520, to: 440, ms: 40, volume: 0.28 });
-    for (let i = 0; i < 12; i++) tone(audio, at + 0.06 + i * 0.19, { from: 760, to: 640, ms: 45, volume: 0.2 });
-    return 2.4;
+    const voices = [
+      { from: 1_900, to: 2_150, start: 0, every: 0.62, pulses: 9, rate: 55 },
+      { from: 1_350, to: 1_500, start: 0.21, every: 0.78, pulses: 12, rate: 48 },
+      { from: 2_500, to: 2_700, start: 0.4, every: 0.55, pulses: 7, rate: 62 },
+    ];
+    for (const v of voices) {
+      for (let t = v.start; t < 2.7; t += v.every) trill(audio, at + t, { from: v.from, to: v.to, pulses: v.pulses, rate: v.rate, volume: 0.16 });
+    }
+    for (const t of [0.3, 1.25, 2.1]) tone(audio, at + t, { from: 420, to: 260, ms: 90, volume: 0.34 });
+    return 3;
   },
-  // A sharp, rapid "teu-teu-teu".
+  // The tero's alarm: loud, metallic and hurried "kek-kek… tero-tero-tero", each note sliding down.
   lapwing: (audio, at) => {
-    for (let i = 0; i < 7; i++) tone(audio, at + i * 0.2, { type: "square", from: 2_300, to: 1_800, ms: 120, volume: 0.09 });
-    return 1.5;
+    const notes: [number, number][] = [
+      [0, 130],
+      [0.24, 130],
+      [0.62, 110],
+      [0.8, 110],
+      [0.98, 110],
+      [1.16, 110],
+      [1.5, 150],
+      [1.74, 150],
+    ];
+    for (const [t, ms] of notes) harsh(audio, at + t, { from: 2_900, to: 2_150, ms, volume: 0.1 });
+    return 2;
   },
 };
 
