@@ -25,7 +25,7 @@ export const GAMES: Game[] = [
     id: "dark-sky",
     title: "Cielo oscuro",
     meta: "Astroturismo · Luz artificial · Carambola",
-    description: "Mové el control del estero a la ciudad y mirá cuántas estrellas se pierden.",
+    description: "Se prenden las luces del pueblo. Arreglá cada una con la herramienta justa antes de que el resplandor tape las estrellas.",
     portalId: "carambola",
   },
   {

@@ -15,7 +15,7 @@ async function toPlay(page: Page) {
 test.describe("desktop 1440", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test("the section lists the four topics, two playable and two coming soon", async ({ page }) => {
+  test("the section lists the four topics, three playable and one coming soon", async ({ page }) => {
     await toPlay(page);
     await expect(play(page).locator("[data-game-card]")).toHaveCount(4);
     await expect(play(page).locator("[data-game-card]")).toContainText(["Canales limpios", "Señales del agua", "Cielo oscuro", "Voces de la noche"]);
@@ -23,10 +23,7 @@ test.describe("desktop 1440", () => {
     await expect(stage(page).getByRole("button", { name: "Empezar", exact: true })).toBeVisible();
   });
 
-  for (const [id, title] of [
-    ["dark-sky", "Cielo oscuro"],
-    ["night-voices", "Voces de la noche"],
-  ] as const) {
+  for (const [id, title] of [["night-voices", "Voces de la noche"]] as const) {
     test(`${title} shows "Próximamente" without a canvas`, async ({ page }) => {
       await toPlay(page);
       await play(page).locator(`[data-game-card="${id}"]`).click();
@@ -82,6 +79,28 @@ test.describe("desktop 1440", () => {
     await expect(stage(page).getByTestId("text-panel")).toContainText("Peces muertos flotando");
     await tap("caiman");
     await expect(stage(page).getByTestId("text-panel")).toContainText("Yacaré asoleándose");
+  });
+
+  test("Cielo oscuro: the tools are labeled, and leaving the lights unfixed loses the sky", async ({ page }) => {
+    test.setTimeout(90_000);
+    await toPlay(page);
+    await play(page).locator('[data-game-card="dark-sky"]').click();
+    await stage(page).getByTestId("difficulty-fast").click();
+    await stage(page).getByRole("button", { name: "Empezar", exact: true }).click();
+    await expect(stage(page)).toHaveAttribute("data-state", "playing", { timeout: 30_000 });
+    await expect(play(page).locator("canvas")).toHaveCount(1);
+    await expect(stage(page).locator("[data-tool-label]")).toHaveText(["1 · Pantalla", "2 · Luz cálida", "3 · Sensor"]);
+    await expect(stage(page).getByTestId("counter")).toHaveText("240 / 240");
+    await play(page).locator("canvas").focus();
+    await page.keyboard.press("1");
+    await expect(stage(page).getByTestId("text-panel")).toContainText("Elegiste Pantalla");
+    if (process.env.SHOT_SKY) {
+      await page.waitForTimeout(9_000);
+      await play(page).locator("canvas").screenshot({ path: process.env.SHOT_SKY });
+    }
+    const lost = stage(page).getByTestId("result-lost");
+    await expect(lost).toBeVisible({ timeout: 45_000 });
+    await expect(lost).toHaveAttribute("data-outcome", "glow");
   });
 
   test('"Aprendelo jugando" from the sheet opens that game with the sheet\'s portal', async ({ page }) => {
