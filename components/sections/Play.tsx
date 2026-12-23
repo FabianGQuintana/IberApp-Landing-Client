@@ -10,7 +10,7 @@ import { useGameProgress } from "@/lib/storage/game-progress";
 
 // "Aprender jugando" (v6 #jugar, plan §2.4): the index of the four topics and the game stage. The minigames are
 // redesigned, not copied from v6 (guide §10): each one is a Phaser module behind the single wrapper GameStage, which
-// loads Phaser lazily (600 px before the stage shows) and mounts a game only on "Empezar". Two topics play
+// loads Phaser lazily (600 px before the stage shows) and mounts a game only on "Empezar". Every topic plays
 // (all four play now; a coming-soon entry would show "Próximamente"). Changing topic fades in the DOM (opacity only):
 // the wrapper is keyed by game, so the previous game is destroyed before the next one can mount. Nothing here moves
 // per frame, nothing has a transform and nothing carries data-cursor (the game's area keeps the native cursor).
