@@ -16,15 +16,22 @@ export const COMPOSITION: Record<Difficulty, Record<WasteId, number>> = {
 };
 
 /**
- * Per difficulty (specification + N6, approved 11/10/2026): run length, "seconds of visibility" (time from a piece
- * appearing at the top until it reaches the kayak's line; the channel's px/s follow from it in each layout) and
- * obstacles (half camalote, half log; normal: 5 camalotes and 4 logs).
+ * Per difficulty (specification + N6, approved 11/10/2026; losing added 23/12/2026): run length, "seconds of
+ * visibility" (time from a piece appearing at the top until it reaches the kayak's line; the channel's px/s follow
+ * from it in each layout), obstacles (half camalote, half log), the kayak's hull (hits it takes before it sinks) and
+ * how many pieces of waste may get away before the channel is lost.
  */
-export const DIFFICULTY: Record<Difficulty, { durationMs: number; visibleMs: number; obstacles: Record<ObstacleId, number> }> = {
-  calm: { durationMs: 75_000, visibleMs: 3_200, obstacles: { camalote: 3, log: 3 } },
-  normal: { durationMs: 75_000, visibleMs: 2_600, obstacles: { camalote: 5, log: 4 } },
-  fast: { durationMs: 60_000, visibleMs: 2_000, obstacles: { camalote: 6, log: 6 } },
+export const DIFFICULTY: Record<
+  Difficulty,
+  { durationMs: number; visibleMs: number; obstacles: Record<ObstacleId, number>; hull: number; maxEscaped: number }
+> = {
+  calm: { durationMs: 75_000, visibleMs: 3_200, obstacles: { camalote: 5, log: 4 }, hull: 3, maxEscaped: 4 },
+  normal: { durationMs: 75_000, visibleMs: 2_600, obstacles: { camalote: 7, log: 6 }, hull: 3, maxEscaped: 4 },
+  fast: { durationMs: 60_000, visibleMs: 2_000, obstacles: { camalote: 8, log: 8 }, hull: 3, maxEscaped: 5 },
 };
+
+/** How a run can be lost (result.outcome, meta.outcomes). */
+export type Outcome = "sunk" | "polluted";
 
 /** The channel strip (720 = bank 120 + water 480 + bank 120), centered in 16:9 with bg2 margins, full width in 4:5. */
 export const CHANNEL = { width: 720, bank: 120, frame: 16 } as const;
@@ -51,7 +58,7 @@ export const WASTE_RANGE = { min: CHANNEL.bank + WASTE_SIZE / 2, max: CHANNEL.wi
 /** N2 (criterion C37): max(0, |Δx| − 2R) ≤ factor · speed · Δt and Δt ≥ minGap, between consecutive pieces. */
 export const SEPARATION = { factor: 0.7, minGapMs: 600 } as const;
 /** Generation keeps a wider margin than N2 (Δt ≥ 1.5 s), so any consecutive pair is reachable even with control latency. */
-export const SCHEDULE = { minGapMs: 1_500, firstAfterMs: 1_000, lastBeforeMs: 1_500, obstacleClearMs: 500, obstacleGapMs: 300 } as const;
+export const SCHEDULE = { minGapMs: 1_500, firstAfterMs: 1_000, lastBeforeMs: 1_500, obstacleClearMs: 500, obstacleGapMs: 900 } as const;
 
 export interface RunItem {
   /** "item-1"… by arrival; "obstacle-1"… by arrival. */

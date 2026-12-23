@@ -6,7 +6,7 @@ const rows = SPOTS.map(s =>
   `  { id: "${s.id}",${" ".repeat(18-s.id.length)}kind: "${s.kind}",${s.kind==="signal"?"     ":" "}x: ${String(s.x).padStart(3)}, y: ${String(s.y).padStart(3)}, r: ${s.r} },`
 ).join("\n");
 writeFileSync("out/hotspots.ts",
-`// Generado por scripts/build-water-signs.mjs — no editar a mano.
+`// Generado por scripts/water-signs (spots.mjs + emit.mjs) — no editar a mano.
 // La escena (scene.webp) se dibuja a partir de estas mismas coordenadas,
 // asi que no hace falta medir nada sobre la imagen.
 
@@ -35,7 +35,7 @@ const circles = SPOTS.map(s =>
    <text x="${s.x}" y="${s.y+s.r+22}" text-anchor="middle" font-family="Barlow,sans-serif" font-size="19" font-weight="600" fill="${s.kind==="signal"?"#00D58A":"#90B4E1"}" stroke="#000" stroke-width="4" paint-order="stroke">${s.id}</text>`
 ).join("\n");
 
-writeFileSync("/mnt/user-data/outputs/preview-water-signs.html",
+writeFileSync("out/preview.html",
 `<!doctype html><html lang=es><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>Escena water-signs</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@800&family=Barlow:wght@400;600&display=swap" rel=stylesheet>

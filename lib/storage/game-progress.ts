@@ -30,9 +30,11 @@ const readValid = (): GameProgress => {
 };
 const EMPTY: GameProgress = {};
 
-/** The result to keep (P1, E1): more score wins; on a tie, the latest (`next`). Pure. */
+/** The result to keep (P1, E1): more score wins; on a tie, a completed play over a lost one, then the latest (`next`). Pure. */
 export function pickBest(previous: ProgressEntry | undefined, next: ProgressEntry): ProgressEntry {
-  return previous && previous.score > next.score ? previous : next;
+  if (!previous) return next;
+  if (previous.score !== next.score) return previous.score > next.score ? previous : next;
+  return previous.completed && !next.completed ? previous : next;
 }
 
 /** Saves `result` if it is the best so far for `gameId`. Returns what is stored afterwards. */

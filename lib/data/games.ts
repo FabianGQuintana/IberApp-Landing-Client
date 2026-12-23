@@ -25,14 +25,14 @@ export const GAMES: Game[] = [
     id: "dark-sky",
     title: "Cielo oscuro",
     meta: "Astroturismo · Luz artificial · Carambola",
-    description: "Mové el control del estero a la ciudad y mirá cuántas estrellas se pierden.",
+    description: "Se prenden las luces del pueblo. Arreglá cada una con la herramienta justa antes de que el resplandor tape las estrellas.",
     portalId: "carambola",
   },
   {
     id: "night-voices",
     title: "Voces de la noche",
     meta: "Safari nocturno · Fauna · Cambyretá",
-    description: "Escuchá el sonido y adiviná quién lo hace, como los guías en las salidas nocturnas.",
+    description: "Escuchá las voces del estero en la oscuridad y adiviná quién las hace, como los guías. Con la linterna, solo un momento.",
     portalId: "cambyreta",
   },
 ];

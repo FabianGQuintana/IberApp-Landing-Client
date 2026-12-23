@@ -14,6 +14,7 @@ import {
   type GameModule,
   type GameResult,
   type GameTokens,
+  type OverlayProps,
   type ProgressEntry,
   type ReadyEntry,
   type RegistryEntry,
@@ -22,6 +23,7 @@ import {
   type TokenName,
 } from "@/lib/games/contract";
 import { REGISTRY } from "@/lib/games/registry";
+import { Ranking } from "@/components/games/Ranking";
 import { saveBestResult } from "@/lib/storage/game-progress";
 import type { GameId } from "@/types/portal";
 
@@ -55,7 +57,6 @@ export type GameStageEvent =
   | { event: "answer"; payload: { hit: boolean; hits: number; total: number; count?: number } }
   | { event: "complete"; payload: GameResult }
   | { event: "error"; payload: string }
-  | { event: "report"; payload: null }
   | { event: "mute"; payload: { muted: boolean } }
   | { event: "destroyed"; payload: null }
   | { event: "persisted"; payload: ProgressEntry };
@@ -80,8 +81,6 @@ interface GameStageProps {
   gameId: GameId;
   /** Display only (P4): the portal shown in the header. */
   portalId: string;
-  /** "Reportar" on the result screen: the landing scrolls to its report section. */
-  onReport: () => void;
   devOptions?: GameStageDevOptions;
 }
 
@@ -118,14 +117,14 @@ const subscribeReducedMotion = (cb: () => void) => {
 const usePrefersReducedMotion = () =>
   useSyncExternalStore(subscribeReducedMotion, () => matchMedia(reducedMotionQuery).matches, () => false);
 
-export function GameStage({ gameId, portalId, onReport, devOptions }: GameStageProps) {
+export function GameStage({ gameId, portalId, devOptions }: GameStageProps) {
   const override = devOptions?.entryOverride;
   const id = override?.id ?? gameId;
   const entry: RegistryEntry = override?.entry ?? REGISTRY[gameId];
   const title = override?.title ?? GAMES.find((g) => g.id === gameId)?.title ?? gameId;
   // A new game id is a new component: the previous game is destroyed (cleanup) before the next one can mount, and the
   // change fades in the DOM, never with two Phaser games alive.
-  return <GameStageView key={id} id={id} entry={entry} title={title} portal={getPortal(portalId)?.name} onReport={onReport} devOptions={devOptions} />;
+  return <GameStageView key={id} id={id} entry={entry} title={title} portal={getPortal(portalId)?.name} devOptions={devOptions} />;
 }
 
 interface ViewProps {
@@ -133,7 +132,6 @@ interface ViewProps {
   entry: RegistryEntry;
   title: string;
   portal: string | undefined;
-  onReport: () => void;
   devOptions?: GameStageDevOptions;
 }
 
@@ -169,7 +167,7 @@ function newPlay(token: number, difficulty: string | undefined, total: number) {
   return { token, difficulty, collected: 0, answered: 0, hits: 0, done: false, gameHits: 0, gameTotal: total };
 }
 
-function GameStageView({ id, entry, title, portal, onReport, devOptions }: ViewProps) {
+function GameStageView({ id, entry, title, portal, devOptions }: ViewProps) {
   const ready = entry.status === "ready" ? entry : null;
   const meta = ready?.meta;
   const isRunGame = !!ready?.review;
@@ -197,7 +195,8 @@ function GameStageView({ id, entry, title, portal, onReport, devOptions }: ViewP
   const moduleRef = useRef<Promise<GameModule> | null>(null);
   const reviewModuleRef = useRef<Promise<ReviewModule> | null>(null);
   const overlayLoading = useRef(false);
-  const [Overlay, setOverlay] = useState<ComponentType | null>(null);
+  const [Overlay, setOverlay] = useState<ComponentType<OverlayProps> | null>(null);
+  const [overlayState, setOverlayState] = useState<unknown>(undefined);
   const pauseRef = useRef({ offscreen: false, hidden: false, result: false });
   const autoPaused = useRef(false);
   // The play in progress: difficulty played, collected count (the review's denominator), the review's tally, and the
@@ -207,9 +206,9 @@ function GameStageView({ id, entry, title, portal, onReport, devOptions }: ViewP
   const systemReducedMotion = usePrefersReducedMotion();
 
   // Latest values for callbacks and the mount effect, without remounting the game when they change.
-  const latest = useRef({ devOptions, onReport, theme, reducedMotion: devOptions?.reducedMotion ?? systemReducedMotion });
+  const latest = useRef({ devOptions, theme, reducedMotion: devOptions?.reducedMotion ?? systemReducedMotion });
   useEffect(() => {
-    latest.current = { devOptions, onReport, theme, reducedMotion: devOptions?.reducedMotion ?? systemReducedMotion };
+    latest.current = { devOptions, theme, reducedMotion: devOptions?.reducedMotion ?? systemReducedMotion };
   });
 
   const emit = useCallback((event: GameStageEvent) => latest.current.devOptions?.onEvent?.(event), []);
@@ -489,6 +488,9 @@ function GameStageView({ id, entry, title, portal, onReport, devOptions }: ViewP
           announce: (text) => {
             if (!disposed) say(text);
           },
+          onOverlay: (next) => {
+            if (!disposed) setOverlayState(next);
+          },
           onComplete: (payload) => {
             if (!disposed) finish(payload);
           },
@@ -573,6 +575,7 @@ function GameStageView({ id, entry, title, portal, onReport, devOptions }: ViewP
     setDenominator(max);
     setCollect({ collected: 0, inChannel: max });
     setCounter(null);
+    setOverlayState(undefined);
     setReview(null);
     setResult(null);
     setLive((prev) => ({ text: "", n: prev.n }));
@@ -587,7 +590,9 @@ function GameStageView({ id, entry, title, portal, onReport, devOptions }: ViewP
   const showCounter = !!meta?.counterLabel && !!counter && inPlay;
   const showPanel = !!meta?.textPanel && (inPlay || state === "review");
   // The empty screen replaces the usual title and score (G1: no result-score) when meta's condition holds.
-  const empty = !!result && (meta?.emptyResult?.when === "hits" ? result.hits === 0 : result.total === 0);
+  // A lost play (completed false with a known outcome) gets its own screen, ahead of the empty one.
+  const lost = (!!result && !result.completed && result.outcome && meta?.outcomes?.[result.outcome]) || null;
+  const empty = !lost && !!result && (meta?.emptyResult?.when === "hits" ? result.hits === 0 : result.total === 0);
 
   return (
     <section
@@ -673,7 +678,7 @@ function GameStageView({ id, entry, title, portal, onReport, devOptions }: ViewP
 
             {state === "playing" && Overlay && (
               <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-                <Overlay />
+                <Overlay state={overlayState} />
               </div>
             )}
 
@@ -704,9 +709,13 @@ function GameStageView({ id, entry, title, portal, onReport, devOptions }: ViewP
             {state === "result" && result && (
               <Panel>
                 <h4 ref={resultTitleRef} data-testid="result-title" tabIndex={-1} className="title-display m-0 text-[clamp(26px,3.4vw,40px)] leading-none text-head">
-                  {empty ? (meta.emptyResult?.title ?? EMPTY_TITLE) : result.completed ? "¡Desafío completo!" : "Fin de la partida"}
+                  {lost ? lost.title : empty ? (meta.emptyResult?.title ?? EMPTY_TITLE) : result.completed ? "¡Desafío completo!" : "Fin de la partida"}
                 </h4>
-                {empty ? (
+                {lost ? (
+                  <p data-testid="result-lost" data-outcome={result.outcome} className="m-0 max-w-[56ch] text-[17px] leading-snug">
+                    {lost.text}
+                  </p>
+                ) : empty ? (
                   <p data-testid="result-empty" className="m-0 max-w-[56ch] text-[17px] leading-snug">
                     {meta.emptyResult?.text ?? EMPTY_TEXT}
                   </p>
@@ -716,23 +725,21 @@ function GameStageView({ id, entry, title, portal, onReport, devOptions }: ViewP
                   </p>
                 )}
                 {/* The empty title stands in for the score (user decision, G1): no score line. */}
-                {!empty && (
+                {!empty && !lost && (
                   <p data-testid="result-score" className="title-display m-0 text-[clamp(22px,2.6vw,30px)] leading-none text-head">
                     {result.score} {meta.pointsLabel ?? "puntos"}
                   </p>
                 )}
                 <p className="m-0 max-w-[56ch] whitespace-pre-line text-[17px] leading-snug text-mute">{meta.learning}</p>
+                <Ranking
+                  gameId={id}
+                  play={result}
+                  difficulty={meta.difficulties?.find((d) => d.id === difficulty)?.label}
+                />
                 <div className="flex flex-wrap gap-3">
-                  <StageButton
-                    primary
-                    onClick={() => {
-                      emit({ event: "report", payload: null });
-                      latest.current.onReport();
-                    }}
-                  >
-                    Reportar
+                  <StageButton primary onClick={start}>
+                    {lost ? "Intentar de nuevo" : "Jugar de nuevo"}
                   </StageButton>
-                  <StageButton onClick={start}>Jugar de nuevo</StageButton>
                 </div>
               </Panel>
             )}
@@ -758,7 +765,7 @@ function GameStageView({ id, entry, title, portal, onReport, devOptions }: ViewP
                 </span>{" "}
                 {meta.collectLabel ?? "recolectados"}
               </p>
-            ) : (
+            ) : lost && state === "result" ? null : (
               <p className="m-0 text-[15px] text-mute">
                 <span data-testid="score" className="font-semibold text-fg">
                   {hits} / {denominator}
@@ -795,7 +802,7 @@ function GameStageView({ id, entry, title, portal, onReport, devOptions }: ViewP
 
 function Panel({ children }: { children: ReactNode }) {
   return (
-    <div className="absolute inset-0 flex flex-col items-start justify-center gap-5 overflow-y-auto bg-page-2/95 p-[clamp(20px,4vw,48px)]">{children}</div>
+    <div className="absolute inset-0 flex flex-col items-start justify-center-safe gap-5 overflow-y-auto bg-page-2/95 p-[clamp(20px,4vw,48px)]">{children}</div>
   );
 }
 

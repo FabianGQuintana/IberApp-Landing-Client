@@ -1,6 +1,7 @@
 "use client";
 
 import { GameStage } from "@/components/games/GameStage";
+import { AnimalGallery } from "@/components/games/night-voices/AnimalGallery";
 import { useLanding } from "@/context/LandingContext";
 import { SECTION_IDS } from "@/lib/data/copy";
 import { GAMES } from "@/lib/data/games";
@@ -10,12 +11,13 @@ import { useGameProgress } from "@/lib/storage/game-progress";
 
 // "Aprender jugando" (v6 #jugar, plan §2.4): the index of the four topics and the game stage. The minigames are
 // redesigned, not copied from v6 (guide §10): each one is a Phaser module behind the single wrapper GameStage, which
-// loads Phaser lazily (600 px before the stage shows) and mounts a game only on "Empezar". Two topics play
-// (clean-channels, water-signs); the other two show "Próximamente". Changing topic fades in the DOM (opacity only):
+// loads Phaser lazily (600 px before the stage shows) and mounts a game only on "Empezar". Every topic plays
+// (all four play now; a coming-soon entry would show "Próximamente"). Changing topic fades in the DOM (opacity only):
 // the wrapper is keyed by game, so the previous game is destroyed before the next one can mount. Nothing here moves
 // per frame, nothing has a transform and nothing carries data-cursor (the game's area keeps the native cursor).
+// With Voces de la noche open, its animal gallery (real photos and voices, with credits) follows the stage.
 export function Play() {
-  const { gameId, openGame, openFeedback, portalId: sheetPortalId } = useLanding();
+  const { gameId, openGame, portalId: sheetPortalId } = useLanding();
   const progress = useGameProgress();
 
   // Portal shown with the game (P4, display only): the one open in the sheet when it belongs to this game (entry from
@@ -68,8 +70,14 @@ export function Play() {
         </div>
 
         <div className="mx-auto w-full max-w-[1180px]">
-          <GameStage gameId={gameId} portalId={portalId} onReport={() => openFeedback(portalId)} />
+          <GameStage gameId={gameId} portalId={portalId} />
         </div>
+
+        {gameId === "night-voices" && (
+          <div className="mx-auto w-full max-w-[1180px]">
+            <AnimalGallery />
+          </div>
+        )}
       </div>
     </section>
   );

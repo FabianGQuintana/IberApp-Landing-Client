@@ -60,7 +60,7 @@ Para verlo: `python -m http.server 8765` dentro de la carpeta del prototipo y ab
 | 8 | `#ecosistema` | Ecosistema | “El estero respira”: yaguareté, ciervo, carpincho, embalsados | Sección de 100vh con la ficha activa según scroll y fundido entre fotos | Fichas apiladas |
 | 9 | `#fragilidad` | Fragilidad | “Pero un ecosistema tan vivo también es vulnerable.” Residuos, lixiviados, fuego, luz | Texto iluminado (210vh), ondulación SVG y oscurecido de la foto, ficha activa por scroll | 170vh |
 | 10 | `#jugar` | Aprender jugando | “Lo que se hace en el estero, se aprende jugando” + 4 juegos con índice. **Estructura de v6; los juegos en sí se rediseñan (sección 10)** | Cambio de juego con fundido | Área 4:5 en vez de 16:9 |
-| 11 | `#actuar` | Reportar | “¿Viste algo que no debería estar acá?”, asistente de 4 pasos, indicador de señal, “Ver reclamos en el mapa” (panel superpuesto con mapa) | Pasos con transición; modo sin señal con cola y recuperación | Panel debajo del título |
+| 11 | `#actuar` | Reportar | “¿Viste algo que no debería estar acá?”, asistente de 4 pasos, indicador de señal | Pasos con transición; modo sin señal con cola y recuperación | Panel debajo del título |
 | 12 | `#futuro` | Cierre | “Conocer para cuidar”, yaguareté | Foto de gris a color según scroll (“sanación”) | Igual |
 | — | — | Footer | Explorar / Participar / Institucional (Prensa, Contacto, Parque Iberá), créditos | Links con subrayado animado | Columnas apiladas |
 
@@ -224,7 +224,6 @@ Cuatro instancias de MapLibre, como en v6 (`mountMap`):
 | `main` | Territorio | Encuadre `BOUNDS`, inclinación 6° solo en escritorio, vuelo al portal elegido, zoom ±, reiniciar vista, escala en km, brújula, leyenda, estados cargando / error con “Reintentar”; en celular sin arrastre ni zoom con dos dedos. Se reencuadra al cambiar el tamaño salvo que haya un portal enfocado ✅ |
 | `aside` | Ficha | No interactivo, 8 pines con el actual resaltado ✅ |
 | `loc` | Reportar | Interactivo, zoom 14; al soltar, el centro es la ubicación (“Marcar manualmente”) |
-| `rmap` | Panel “Reclamos en el mapa” | Interactivo con teclado y rueda; marcadores por estado; el reporte propio aparece al enviarse |
 
 Datos fijos: `BOUNDS = [[-58.0692, -28.6549], [-56.6969, -27.8572]]`, `PELLEGRINI = [-57.1745, -28.5405]`. Tratamiento del raster: saturación −0.15, contraste +0.08, brillo máximo 0.9 (oscuro) o 0.97 (claro). Atribución: “© MapTiler · © colaboradores de OpenStreetMap” o “Imágenes: Esri, Maxar, Earthstar Geographics · Referencias: Esri”.
 
@@ -268,7 +267,6 @@ El asistente de v6 tiene 4 paneles. Qué es simulado hoy y cómo queda:
 | 3 · Revisá y enviá | Tipo, lugar, fecha, nota | Igual + validación zod. El botón dice “Guardar y enviar después” sin señal |
 | 4 · Resultado | Código fijo `IB-0427`; “Sin señal” se activa a mano; pasos Guardado → Enviando → Recibido | Código generado; señal detectada con `useOffline`; la cola se envía sola al volver la conexión |
 | Seguimiento | Recibido · Derivado · Resuelto con responsable | Igual (datos de ejemplo hasta fase 6) |
-| Reclamos en el mapa | Panel superpuesto con los 5 de ejemplo + el propio | Igual |
 
 Fase 4: los reportes se guardan en `localStorage`. Fase 6: Server Action + Postgres + bucket, y Serwist para la cola y el uso sin conexión.
 
@@ -282,9 +280,15 @@ Fase 4: los reportes se guardan en `localStorage`. Fase 6: Server Action + Postg
 
 ### Estado (fase 4, entrega `play`)
 
-- **Jugables:** Canales limpios (`clean-channels`: recorrido en kayak + clasificación agrupada por tipo, con sonido) y Señales del agua (`water-signs`: escena fija para marcar señales + una pregunta de cierre). **Próximamente:** Cielo oscuro y Voces de la noche.
+- **Jugables:** Canales limpios (`clean-channels`: recorrido en kayak + clasificación agrupada por tipo, con sonido), Señales del agua (`water-signs`: escena fija para marcar señales + una pregunta de cierre) y Cielo oscuro (`dark-sky`: las luces del pueblo se prenden una por una y hay que arreglar cada una con la herramienta justa, Pantalla, Luz cálida o Sensor, antes de que el resplandor tape las estrellas; se pierde si el resplandor llega al máximo). y Voces de la noche (`night-voices`: rondas en las que suena una voz en la oscuridad y hay que elegir el animal entre tres; la linterna muestra el brillo de los ojos, pero usada mucho tiempo encandila al animal y se va; se pierde con 3 errores).
+- **Voces de la noche** usa grabaciones reales de los ocho animales (iNaturalist, CC BY / CC BY-SA / CC0, recortadas a 3–6 s en `assets-src/night-voices/`, con autores y licencias en su `README.md`); la voz sintetizada con Web Audio (`lib/games/night-voices/voices.ts`) queda de respaldo. Con ese tema abierto, debajo del juego se muestra la galería **Los animales de la noche** (`components/games/night-voices/AnimalGallery.tsx`): foto real de cada animal (`public/img/fauna/`), su voz para escuchar y los créditos de foto y sonido (`lib/games/night-voices/gallery.ts`); la foto abre el Lightbox. Las opciones de cada ronda son texto DOM: el contrato suma `GameConfig.onOverlay` y `OverlayProps.state` para que un juego le pase estado a su overlay.
+- **Cielo oscuro** se dibuja entero en código (sin archivos): `lib/games/dark-sky/data.ts` tiene la noche, la geometría de cada formato y los números por dificultad; `meta.ts` los textos de cada luz y herramienta; las etiquetas de las herramientas son DOM (`components/games/dark-sky/Labels.tsx`).
 - Se desarrollaron en un proyecto aparte (`iberapp-games`, misma versión de Next) con un contrato y una suite de conformidad propios, y se copiaron a las mismas rutas: `lib/games/`, `components/games/`, `lib/storage/game-progress.ts` y `public/games/`. La sección es `components/sections/Play.tsx`.
-- **Pendiente:** el arte nuevo de Canales limpios (pala y reemplazos) y el arte y las coordenadas reales de Señales del agua. Entran copiando archivos a `public/games/<id>/` (y, para Señales del agua, las coordenadas en `lib/games/water-signs/hotspots.ts`), sin cambiar código.
+- **Señales del agua (escena nueva):** la laguna ilustrada sale de `scripts/water-signs/` (`spots.mjs` define las 15 zonas y `scene.mjs` dibuja cada elemento centrado en la suya). Para regenerar: `cd scripts/water-signs && node scene.mjs && node markers.mjs && node build.mjs && node emit.mjs`, y copiar `out/scene.svg` a `assets-src/water-signs/` y `out/hotspots.ts` a `lib/games/water-signs/`. Tiene sonidos sintetizados (`sounds.ts`).
+- **Canales limpios se puede perder:** el kayak aguanta 3 golpes (corazones arriba a la izquierda) y se hunde al tercero; además, si se escapan demasiados residuos (4 en Tranquilo y Normal, 5 en Rápido; contador “residuos escapados”) el canal queda contaminado. Una partida perdida termina con `completed: false`, puntaje 0 y `result.outcome` (`sunk` o `polluted`), sin clasificación. El contrato suma `GameMeta.outcomes` (pantalla propia por forma de perder) y `GameResult.outcome`; el progreso guardado prefiere una partida completa ante un empate. Los números están en `DIFFICULTY` de `lib/games/clean-channels/data.ts`.
+- **Pendiente:** el arte nuevo de Canales limpios (pala y reemplazos). Entran copiando archivos a `public/games/<id>/` (y, para Señales del agua, las coordenadas en `lib/games/water-signs/hotspots.ts`), sin cambiar código.
+
+- **Pantalla final:** ya no tiene el botón “Reportar” (llevaba a Valorar, que es para turistas). En su lugar hay un **ranking por juego** (`components/games/Ranking.tsx`, `lib/storage/game-ranking.ts`): al terminar una partida completa con puntos que entra en el top 5, se pide un apodo (nunca el nombre real) y queda guardado solo en el dispositivo (`localStorage["ibera-games-ranking"]`).
 
 ### Qué se conserva (estructura: contrato con el resto de la página)
 
@@ -335,11 +339,10 @@ Todos en `lib/data/`, con claves en inglés y contenido en castellano, tomados 1
 | `statuses.ts` | `E`, `TIPOS`, colores de `R` | Etiquetas y colores de estados y tipos |
 | `ecosystem.ts` | `FAUNA`, `FRAG` | 4 especies/hábitats y 4 amenazas |
 | `games.ts` | `GAMES`, `G1`, `G2`, `STARS`, `BARS` | Juegos y sus datos. **Provisorio:** `GAMES` es el contrato con Ficha, Fragilidad e índice; los datos de cada mecánica de v6 (`G1`, `G2`, `STARS`, `BARS`) se reemplazan con el rediseño (sección 10) |
-| `reports.ts` | `R`, `track` | 5 reclamos de ejemplo y pasos de seguimiento |
 | `copy.ts` | `LIT_A`, `LIT_B`, prop `heroCopy`, ids | Textos narrativos, anclas, links |
 | `images.ts` | `static I` | 19 fotos locales con alt y archivo de origen |
 
-Son **datos de ejemplo**: teléfonos `000 000`, estados de camino, reclamos y cifras de los juegos (v6 lo aclara en el footer). Los datos específicos de las mecánicas de v6 (`G1`, `G2`, `STARS`, `BARS`) son provisorios: ver sección 10.
+Son **datos de ejemplo**: teléfonos `000 000`, estados de camino y cifras de los juegos (v6 lo aclara en el footer). Los datos específicos de las mecánicas de v6 (`G1`, `G2`, `STARS`, `BARS`) son provisorios: ver sección 10.
 
 ---
 
@@ -353,7 +356,7 @@ Rama de trabajo: `feat/landing-v6`. Cada fase termina con lint, build y Playwrig
 | **1 · Cáscara** ✅ | Header (tono, vidrio, link activo), menú móvil, selector de tema, franja “Caminos hoy”, footer, `Reveal`, breakpoint `tab`, `useLandingScroll`, secciones provisorias con ids/tonos/alturas de v6 | Comparación lado a lado con v6 (header arriba y sobre superficie, oscuro y claro, menú, franja, footer) en 1440 y 390 px; 12 tests en verde | `feat(layout): add v6 header, mobile menu, roads band and footer` |
 | **2 · Secciones de contenido** ✅ | Portada (entrada animada), Conectado por el agua (texto iluminado), Caminos, Pausa, Carrusel de portales, Ficha con galería, lightbox y “Antes de ir”, Ecosistema y Fragilidad (ficha activa por scroll), Cierre; `LandingContext` (portal y juego elegidos) | Comparación lado a lado con v6 de 12 escenarios en 1440 y 390 px; 19 tests en verde | `feat(sections): build v6 content sections` |
 | **3 · Mapas** ✅ | `MapView` (MapLibre diferido, marcadores HTML por `project()`, tratamiento del raster por tema, estados y reintento), Territorio (pines, etiquetas, tarjeta, zoom, reiniciar, brújula, escala, leyenda, intro, tira de portales en celular), mapa de la ficha; worker de MapLibre servido desde `public/` | Comparación lado a lado con v6 en 1440 y 390 px; 26 tests en verde (incluye fallo de teselas) | `feat(map): territory and portal sheet maps` |
-| 4 · Interactivos ⏳ | **Minijuegos rediseñados (no son copia de v6; sección 10)**, asistente de reporte con foto y GPS reales, panel de reclamos, `useOffline`. Se puede dividir en dos entregas: `report` (paridad con v6) y `play` (diseño nuevo). **`play` ✅** (rama `feat/play`): sección `#jugar` con 2 juegos y 2 “próximamente” | Reporte: flujos E2E en verde y comparación con v6. Juegos: cumplen los criterios de calidad de la sección 10 y tienen sus propios tests; **no se comparan contra v6** (`play`: suite de conformidad en `iberapp-games` + `tests/e2e/play.spec.ts`) | `feat(report): report wizard and claims map` / `feat(play): redesigned minigames` |
+| 4 · Interactivos ⏳ | **Minijuegos rediseñados (no son copia de v6; sección 10)**, asistente de reporte con foto y GPS reales, `useOffline`. Se puede dividir en dos entregas: `report` (paridad con v6) y `play` (diseño nuevo). **`play` ✅** (rama `feat/play`): sección `#jugar` con 2 juegos y 2 “próximamente” | Reporte: flujos E2E en verde y comparación con v6. Juegos: cumplen los criterios de calidad de la sección 10 y tienen sus propios tests; **no se comparan contra v6** (`play`: suite de conformidad en `iberapp-games` + `tests/e2e/play.spec.ts`) | `feat(report): report wizard` / `feat(play): redesigned minigames` |
 | **5 · Coreografía** ✅ | Parallax, iluminado, mapa sticky por scroll, ondulación, sanación, cursor, carrusel con parallax, reduced-motion | Comparación visual con v6 en escritorio y celular; 36 tests en verde (10 nuevos en `motion.spec.ts`) | `feat(motion): scroll choreography from v6` |
 | 6 · Producción | Postgres + Drizzle, bucket, Server Action, Serwist, imágenes de reemplazo, deploy en Railway | Reporte sin señal que llega al volver la conexión; Lighthouse móvil ≥ 90 | `feat(api): persist reports and offline queue` |
 
@@ -375,7 +378,6 @@ Rama de trabajo: `feat/landing-v6`. Cada fase termina con lint, build y Playwrig
 - [ ] **“Modo historia”:** en v6 enlaza al archivo del Prototipo. ¿Se oculta hasta que exista el modo historia en 3 actos del docx?
 - [ ] **Prensa y Contacto:** en v6 apuntan a parqueibera.gob.ar. ¿Se mantienen o se hacen secciones propias?
 - [ ] **Copy de la portada:** v6 trae dos variantes (“Un paisaje hecho de agua” por defecto, o “El estero es de todos”).
-- [ ] **Gestión de reclamos:** quién cambia Recibido → Derivado → Resuelto (fase 6).
 
 ### Riesgos
 

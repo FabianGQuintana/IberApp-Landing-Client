@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "predev": "node scripts/copy-maplibre-worker.mjs && node scripts/build-assets.mjs clean-channels && node scripts/build-assets.mjs water-signs",
+    "predev": "node scripts/copy-maplibre-worker.mjs && node scripts/build-assets.mjs clean-channels && node scripts/build-assets.mjs water-signs && node scripts/copy-audio.mjs night-voices",
     "dev": "next dev",
-    "prebuild": "node scripts/copy-maplibre-worker.mjs && node scripts/build-assets.mjs clean-channels && node scripts/build-assets.mjs water-signs",
+    "prebuild": "node scripts/copy-maplibre-worker.mjs && node scripts/build-assets.mjs clean-channels && node scripts/build-assets.mjs water-signs && node scripts/copy-audio.mjs night-voices",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

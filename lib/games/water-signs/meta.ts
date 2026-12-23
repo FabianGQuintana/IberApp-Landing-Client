@@ -114,4 +114,6 @@ export const meta: GameMeta = {
   hitsFrom: "game",
   textPanel: true,
   counterLabel: "marcas restantes",
+  // Synthesized effects (sounds.ts): the wrapper owns the audio and shows the mute button.
+  sounds: true,
 };

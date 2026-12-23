@@ -12,7 +12,7 @@ import type {
 import { STORES, inTransaction, openDb, read, type StoredCategory, type StoredReport, type StoredUser } from "./db";
 import { SEED_CATEGORIES, SEED_USERS, seedReports } from "./seed";
 
-// DEMO SERVER: plays the IberaReclamos API in the browser, for /admin (services/admin/*) and for what
+// DEMO SERVER: plays the IberaParque API in the browser, for /admin (services/admin/*) and for what
 // /rangers syncs. It answers like the backend (ReportRepository, ReportService, ReportCategoryService):
 // same filters, order, resolved names and error messages, with a simulated network delay.
 // It must not import lib/rangers/demo: that module feeds this one (addSyncedReports).
