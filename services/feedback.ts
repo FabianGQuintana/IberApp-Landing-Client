@@ -1,7 +1,7 @@
 import { createLocalStore } from "@/lib/storage/local-store";
 import type { FeedbackInput, FeedbackResult, QueuedFeedback } from "@/types/feedback";
 
-// Endpoint of the IberaReclamos backend. Without NEXT_PUBLIC_API_URL the form works in demo mode (nothing leaves the device).
+// Endpoint of the IberaParque backend. Without NEXT_PUBLIC_API_URL the form works in demo mode (nothing leaves the device).
 const API_URL = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
 export const FEEDBACK_ENDPOINT = "/api/feedback";
 

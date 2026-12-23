@@ -47,7 +47,7 @@ export function Footer() {
         />
       </div>
       <div className="mx-auto mt-16 max-w-[1440px] border-t border-rule-2 pt-6 text-[13px] leading-normal text-mute">
-        Estados de camino, reclamos, teléfonos, alojamientos, combustible y
+        Estados de camino, teléfonos, alojamientos, combustible y
         cifras de los juegos: datos de ejemplo. Ubicaciones de portales por
         coordenadas geográficas; cartografía © OpenStreetMap, OpenMapTiles,
         OpenFreeMap. Fotos: Wikimedia Commons.

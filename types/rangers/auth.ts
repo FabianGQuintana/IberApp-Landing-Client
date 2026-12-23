@@ -1,4 +1,4 @@
-// Shapes returned by the backend (IberaReclamos.Application.DTOs.Auth / User).
+// Shapes returned by the backend (IberaParque.Application.DTOs.Auth / User).
 
 export type UserProfile = {
   id: string;

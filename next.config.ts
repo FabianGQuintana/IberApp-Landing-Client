@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-// Backend (IberaReclamos API). The rangers module calls "/api/..." on this same origin and Next forwards it
+// Backend (IberaParque API). The rangers module calls "/api/..." on this same origin and Next forwards it
 // (no CORS, the token never leaves the site). Read at build time: redeploy after changing it.
 // Falls back to the public URL the "Valorar" form already uses.
 const API_URL = (process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5196").replace(/\/$/, "");

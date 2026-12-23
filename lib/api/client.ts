@@ -1,4 +1,4 @@
-// Small fetch wrapper for the IberaReclamos API.
+// Small fetch wrapper for the IberaParque API.
 // Requests go to "/api/..." on this same origin; next.config.ts forwards them to the backend.
 // Each module (rangers, admin) creates its own client bound to its own session, so their tokens never mix.
 

@@ -16,7 +16,7 @@ export type PendingReport = {
   serverId?: string;
 };
 
-// Backend contracts (IberaReclamos.Application.DTOs.Report)
+// Backend contracts (IberaParque.Application.DTOs.Report)
 
 export type SyncReportsRequest = {
   reports: {

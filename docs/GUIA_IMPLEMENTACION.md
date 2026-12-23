@@ -60,7 +60,7 @@ Para verlo: `python -m http.server 8765` dentro de la carpeta del prototipo y ab
 | 8 | `#ecosistema` | Ecosistema | “El estero respira”: yaguareté, ciervo, carpincho, embalsados | Sección de 100vh con la ficha activa según scroll y fundido entre fotos | Fichas apiladas |
 | 9 | `#fragilidad` | Fragilidad | “Pero un ecosistema tan vivo también es vulnerable.” Residuos, lixiviados, fuego, luz | Texto iluminado (210vh), ondulación SVG y oscurecido de la foto, ficha activa por scroll | 170vh |
 | 10 | `#jugar` | Aprender jugando | “Lo que se hace en el estero, se aprende jugando” + 4 juegos con índice. **Estructura de v6; los juegos en sí se rediseñan (sección 10)** | Cambio de juego con fundido | Área 4:5 en vez de 16:9 |
-| 11 | `#actuar` | Reportar | “¿Viste algo que no debería estar acá?”, asistente de 4 pasos, indicador de señal, “Ver reclamos en el mapa” (panel superpuesto con mapa) | Pasos con transición; modo sin señal con cola y recuperación | Panel debajo del título |
+| 11 | `#actuar` | Reportar | “¿Viste algo que no debería estar acá?”, asistente de 4 pasos, indicador de señal | Pasos con transición; modo sin señal con cola y recuperación | Panel debajo del título |
 | 12 | `#futuro` | Cierre | “Conocer para cuidar”, yaguareté | Foto de gris a color según scroll (“sanación”) | Igual |
 | — | — | Footer | Explorar / Participar / Institucional (Prensa, Contacto, Parque Iberá), créditos | Links con subrayado animado | Columnas apiladas |
 
@@ -224,7 +224,6 @@ Cuatro instancias de MapLibre, como en v6 (`mountMap`):
 | `main` | Territorio | Encuadre `BOUNDS`, inclinación 6° solo en escritorio, vuelo al portal elegido, zoom ±, reiniciar vista, escala en km, brújula, leyenda, estados cargando / error con “Reintentar”; en celular sin arrastre ni zoom con dos dedos. Se reencuadra al cambiar el tamaño salvo que haya un portal enfocado ✅ |
 | `aside` | Ficha | No interactivo, 8 pines con el actual resaltado ✅ |
 | `loc` | Reportar | Interactivo, zoom 14; al soltar, el centro es la ubicación (“Marcar manualmente”) |
-| `rmap` | Panel “Reclamos en el mapa” | Interactivo con teclado y rueda; marcadores por estado; el reporte propio aparece al enviarse |
 
 Datos fijos: `BOUNDS = [[-58.0692, -28.6549], [-56.6969, -27.8572]]`, `PELLEGRINI = [-57.1745, -28.5405]`. Tratamiento del raster: saturación −0.15, contraste +0.08, brillo máximo 0.9 (oscuro) o 0.97 (claro). Atribución: “© MapTiler · © colaboradores de OpenStreetMap” o “Imágenes: Esri, Maxar, Earthstar Geographics · Referencias: Esri”.
 
@@ -268,7 +267,6 @@ El asistente de v6 tiene 4 paneles. Qué es simulado hoy y cómo queda:
 | 3 · Revisá y enviá | Tipo, lugar, fecha, nota | Igual + validación zod. El botón dice “Guardar y enviar después” sin señal |
 | 4 · Resultado | Código fijo `IB-0427`; “Sin señal” se activa a mano; pasos Guardado → Enviando → Recibido | Código generado; señal detectada con `useOffline`; la cola se envía sola al volver la conexión |
 | Seguimiento | Recibido · Derivado · Resuelto con responsable | Igual (datos de ejemplo hasta fase 6) |
-| Reclamos en el mapa | Panel superpuesto con los 5 de ejemplo + el propio | Igual |
 
 Fase 4: los reportes se guardan en `localStorage`. Fase 6: Server Action + Postgres + bucket, y Serwist para la cola y el uso sin conexión.
 
@@ -341,11 +339,10 @@ Todos en `lib/data/`, con claves en inglés y contenido en castellano, tomados 1
 | `statuses.ts` | `E`, `TIPOS`, colores de `R` | Etiquetas y colores de estados y tipos |
 | `ecosystem.ts` | `FAUNA`, `FRAG` | 4 especies/hábitats y 4 amenazas |
 | `games.ts` | `GAMES`, `G1`, `G2`, `STARS`, `BARS` | Juegos y sus datos. **Provisorio:** `GAMES` es el contrato con Ficha, Fragilidad e índice; los datos de cada mecánica de v6 (`G1`, `G2`, `STARS`, `BARS`) se reemplazan con el rediseño (sección 10) |
-| `reports.ts` | `R`, `track` | 5 reclamos de ejemplo y pasos de seguimiento |
 | `copy.ts` | `LIT_A`, `LIT_B`, prop `heroCopy`, ids | Textos narrativos, anclas, links |
 | `images.ts` | `static I` | 19 fotos locales con alt y archivo de origen |
 
-Son **datos de ejemplo**: teléfonos `000 000`, estados de camino, reclamos y cifras de los juegos (v6 lo aclara en el footer). Los datos específicos de las mecánicas de v6 (`G1`, `G2`, `STARS`, `BARS`) son provisorios: ver sección 10.
+Son **datos de ejemplo**: teléfonos `000 000`, estados de camino y cifras de los juegos (v6 lo aclara en el footer). Los datos específicos de las mecánicas de v6 (`G1`, `G2`, `STARS`, `BARS`) son provisorios: ver sección 10.
 
 ---
 
@@ -359,7 +356,7 @@ Rama de trabajo: `feat/landing-v6`. Cada fase termina con lint, build y Playwrig
 | **1 · Cáscara** ✅ | Header (tono, vidrio, link activo), menú móvil, selector de tema, franja “Caminos hoy”, footer, `Reveal`, breakpoint `tab`, `useLandingScroll`, secciones provisorias con ids/tonos/alturas de v6 | Comparación lado a lado con v6 (header arriba y sobre superficie, oscuro y claro, menú, franja, footer) en 1440 y 390 px; 12 tests en verde | `feat(layout): add v6 header, mobile menu, roads band and footer` |
 | **2 · Secciones de contenido** ✅ | Portada (entrada animada), Conectado por el agua (texto iluminado), Caminos, Pausa, Carrusel de portales, Ficha con galería, lightbox y “Antes de ir”, Ecosistema y Fragilidad (ficha activa por scroll), Cierre; `LandingContext` (portal y juego elegidos) | Comparación lado a lado con v6 de 12 escenarios en 1440 y 390 px; 19 tests en verde | `feat(sections): build v6 content sections` |
 | **3 · Mapas** ✅ | `MapView` (MapLibre diferido, marcadores HTML por `project()`, tratamiento del raster por tema, estados y reintento), Territorio (pines, etiquetas, tarjeta, zoom, reiniciar, brújula, escala, leyenda, intro, tira de portales en celular), mapa de la ficha; worker de MapLibre servido desde `public/` | Comparación lado a lado con v6 en 1440 y 390 px; 26 tests en verde (incluye fallo de teselas) | `feat(map): territory and portal sheet maps` |
-| 4 · Interactivos ⏳ | **Minijuegos rediseñados (no son copia de v6; sección 10)**, asistente de reporte con foto y GPS reales, panel de reclamos, `useOffline`. Se puede dividir en dos entregas: `report` (paridad con v6) y `play` (diseño nuevo). **`play` ✅** (rama `feat/play`): sección `#jugar` con 2 juegos y 2 “próximamente” | Reporte: flujos E2E en verde y comparación con v6. Juegos: cumplen los criterios de calidad de la sección 10 y tienen sus propios tests; **no se comparan contra v6** (`play`: suite de conformidad en `iberapp-games` + `tests/e2e/play.spec.ts`) | `feat(report): report wizard and claims map` / `feat(play): redesigned minigames` |
+| 4 · Interactivos ⏳ | **Minijuegos rediseñados (no son copia de v6; sección 10)**, asistente de reporte con foto y GPS reales, `useOffline`. Se puede dividir en dos entregas: `report` (paridad con v6) y `play` (diseño nuevo). **`play` ✅** (rama `feat/play`): sección `#jugar` con 2 juegos y 2 “próximamente” | Reporte: flujos E2E en verde y comparación con v6. Juegos: cumplen los criterios de calidad de la sección 10 y tienen sus propios tests; **no se comparan contra v6** (`play`: suite de conformidad en `iberapp-games` + `tests/e2e/play.spec.ts`) | `feat(report): report wizard` / `feat(play): redesigned minigames` |
 | **5 · Coreografía** ✅ | Parallax, iluminado, mapa sticky por scroll, ondulación, sanación, cursor, carrusel con parallax, reduced-motion | Comparación visual con v6 en escritorio y celular; 36 tests en verde (10 nuevos en `motion.spec.ts`) | `feat(motion): scroll choreography from v6` |
 | 6 · Producción | Postgres + Drizzle, bucket, Server Action, Serwist, imágenes de reemplazo, deploy en Railway | Reporte sin señal que llega al volver la conexión; Lighthouse móvil ≥ 90 | `feat(api): persist reports and offline queue` |
 
@@ -381,7 +378,6 @@ Rama de trabajo: `feat/landing-v6`. Cada fase termina con lint, build y Playwrig
 - [ ] **“Modo historia”:** en v6 enlaza al archivo del Prototipo. ¿Se oculta hasta que exista el modo historia en 3 actos del docx?
 - [ ] **Prensa y Contacto:** en v6 apuntan a parqueibera.gob.ar. ¿Se mantienen o se hacen secciones propias?
 - [ ] **Copy de la portada:** v6 trae dos variantes (“Un paisaje hecho de agua” por defecto, o “El estero es de todos”).
-- [ ] **Gestión de reclamos:** quién cambia Recibido → Derivado → Resuelto (fase 6).
 
 ### Riesgos
 
