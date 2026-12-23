@@ -32,7 +32,7 @@ export const GAMES: Game[] = [
     id: "night-voices",
     title: "Voces de la noche",
     meta: "Safari nocturno · Fauna · Cambyretá",
-    description: "Escuchá el sonido y adiviná quién lo hace, como los guías en las salidas nocturnas.",
+    description: "Escuchá las voces del estero en la oscuridad y adiviná quién las hace, como los guías. Con la linterna, solo un momento.",
     portalId: "cambyreta",
   },
 ];

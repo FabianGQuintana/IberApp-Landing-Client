@@ -15,7 +15,7 @@ async function toPlay(page: Page) {
 test.describe("desktop 1440", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test("the section lists the four topics, three playable and one coming soon", async ({ page }) => {
+  test("the section lists the four topics, all playable", async ({ page }) => {
     await toPlay(page);
     await expect(play(page).locator("[data-game-card]")).toHaveCount(4);
     await expect(play(page).locator("[data-game-card]")).toContainText(["Canales limpios", "Señales del agua", "Cielo oscuro", "Voces de la noche"]);
@@ -23,15 +23,26 @@ test.describe("desktop 1440", () => {
     await expect(stage(page).getByRole("button", { name: "Empezar", exact: true })).toBeVisible();
   });
 
-  for (const [id, title] of [["night-voices", "Voces de la noche"]] as const) {
-    test(`${title} shows "Próximamente" without a canvas`, async ({ page }) => {
-      await toPlay(page);
-      await play(page).locator(`[data-game-card="${id}"]`).click();
-      await expect(stage(page)).toHaveAttribute("data-state", "coming-soon");
-      await expect(stage(page)).toContainText("Próximamente");
-      await expect(play(page).locator("canvas")).toHaveCount(0);
-    });
-  }
+  test("Voces de la noche: a round names its three options, and answering shows who it was", async ({ page }) => {
+    await toPlay(page);
+    await play(page).locator('[data-game-card="night-voices"]').click();
+    await stage(page).getByRole("button", { name: "Empezar", exact: true }).click();
+    await expect(stage(page)).toHaveAttribute("data-state", "playing", { timeout: 30_000 });
+    await expect(play(page).locator("canvas")).toHaveCount(1);
+    await expect(stage(page).locator("[data-option-label]")).toHaveCount(3);
+    await expect(stage(page).getByTestId("text-panel")).toContainText("Ronda 1 de 5");
+    await expect(stage(page).getByTestId("counter")).toHaveText("0 / 3");
+    if (process.env.SHOT_NIGHT) {
+      await play(page).locator("canvas").focus();
+      await page.keyboard.down("l");
+      await page.waitForTimeout(500);
+      await play(page).locator("canvas").screenshot({ path: process.env.SHOT_NIGHT });
+      await page.keyboard.up("l");
+    }
+    await play(page).locator("canvas").focus();
+    await page.keyboard.press("1");
+    await expect(stage(page).getByTestId("text-panel")).toContainText(/^(¡Sí! Era|No, era)/);
+  });
 
   test('"Empezar" in Canales limpios mounts one canvas', async ({ page }) => {
     await toPlay(page);

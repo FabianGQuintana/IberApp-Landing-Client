@@ -14,6 +14,7 @@ import {
   type GameModule,
   type GameResult,
   type GameTokens,
+  type OverlayProps,
   type ProgressEntry,
   type ReadyEntry,
   type RegistryEntry,
@@ -197,7 +198,8 @@ function GameStageView({ id, entry, title, portal, onReport, devOptions }: ViewP
   const moduleRef = useRef<Promise<GameModule> | null>(null);
   const reviewModuleRef = useRef<Promise<ReviewModule> | null>(null);
   const overlayLoading = useRef(false);
-  const [Overlay, setOverlay] = useState<ComponentType | null>(null);
+  const [Overlay, setOverlay] = useState<ComponentType<OverlayProps> | null>(null);
+  const [overlayState, setOverlayState] = useState<unknown>(undefined);
   const pauseRef = useRef({ offscreen: false, hidden: false, result: false });
   const autoPaused = useRef(false);
   // The play in progress: difficulty played, collected count (the review's denominator), the review's tally, and the
@@ -489,6 +491,9 @@ function GameStageView({ id, entry, title, portal, onReport, devOptions }: ViewP
           announce: (text) => {
             if (!disposed) say(text);
           },
+          onOverlay: (next) => {
+            if (!disposed) setOverlayState(next);
+          },
           onComplete: (payload) => {
             if (!disposed) finish(payload);
           },
@@ -573,6 +578,7 @@ function GameStageView({ id, entry, title, portal, onReport, devOptions }: ViewP
     setDenominator(max);
     setCollect({ collected: 0, inChannel: max });
     setCounter(null);
+    setOverlayState(undefined);
     setReview(null);
     setResult(null);
     setLive((prev) => ({ text: "", n: prev.n }));
@@ -675,7 +681,7 @@ function GameStageView({ id, entry, title, portal, onReport, devOptions }: ViewP
 
             {state === "playing" && Overlay && (
               <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-                <Overlay />
+                <Overlay state={overlayState} />
               </div>
             )}
 

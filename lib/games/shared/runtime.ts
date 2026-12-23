@@ -105,6 +105,9 @@ export function mountPhaserGame(container: HTMLElement, config: GameConfig, defi
     announce(text) {
       if (!destroyed) config.announce(text);
     },
+    overlay(state) {
+      if (!destroyed) config.onOverlay?.(state);
+    },
     complete({ completed: isCompleted, hits, total = definition.total, score = hits, outcome }) {
       if (destroyed || completed || runEnded || failed) return;
       const result = gameResultSchema.safeParse({ completed: isCompleted, hits, total, score, ...(outcome ? { outcome } : {}) });
