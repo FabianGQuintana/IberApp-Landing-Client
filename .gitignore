@@ -53,3 +53,7 @@ next-env.d.ts
 
 # game art, generated from assets-src/ by scripts/build-assets.mjs (predev / prebuild)
 /public/games/
+
+# water-signs art pipeline scratch
+/scripts/water-signs/out/
+/scripts/water-signs/webp/

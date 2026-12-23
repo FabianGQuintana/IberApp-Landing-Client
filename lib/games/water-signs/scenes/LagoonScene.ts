@@ -6,6 +6,7 @@ import { onKeyDown } from "@/lib/games/shared/keys";
 import { layoutFor } from "@/lib/games/shared/layout";
 import { motion } from "@/lib/games/shared/motion";
 import { fitScene, toDesign, toScene, type SceneFit } from "@/lib/games/shared/scene-fit";
+import { playEffect } from "@/lib/games/shared/sound";
 import {
   CROSSHAIR,
   DEFAULT_DIFFICULTY,
@@ -25,6 +26,7 @@ import {
   type Zone,
 } from "../rules";
 import { DISTRACTOR_TEXTS, ELEMENT_LABELS, NOTICES, SIGNAL_TEXTS } from "../meta";
+import { SOUNDS } from "../sounds";
 
 // Phase 2, the observation: a still lagoon (scene.webp) with 15 invisible zones. Everything lives in one container in
 // scene px; only the container moves when the layout changes (16:9: ×0.8 between bg2 bands; 4:5: 688 × 860 inside a
@@ -133,6 +135,7 @@ export class LagoonScene extends Phaser.Scene {
     const marker = this.add.image(zone.x, zone.y, zone.kind === "signal" ? "marker-signal" : "marker-distractor");
     this.world.addAt(marker, this.world.getIndex(this.cross.graphics)); // under the crosshair
     this.move.appear(marker, MARKER_APPEAR_MS);
+    playEffect(context.audio, zone.kind === "signal" ? SOUNDS.signal : SOUNDS.distractor);
 
     const left = this.marksLeft();
     context.counter(left, this.marks);

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { SCENE, ZONES } from "../../lib/games/water-signs/rules";
 
 // Phase 4: "Aprender jugando" (#jugar). The minigames' own behavior is covered by the conformance suite of the separate
 // project (iberapp-games); here, only how the section lives inside the landing.
@@ -40,6 +41,29 @@ test.describe("desktop 1440", () => {
     await stage(page).getByRole("button", { name: "Empezar", exact: true }).click();
     await expect(stage(page)).toHaveAttribute("data-state", "playing", { timeout: 30_000 });
     await expect(play(page).locator("canvas")).toHaveCount(1);
+  });
+
+  test("Señales del agua: marking a zone of the scene shows what it is", async ({ page }) => {
+    await toPlay(page);
+    await play(page).locator('[data-game-card="water-signs"]').click();
+    await stage(page).getByRole("button", { name: "Empezar", exact: true }).click();
+    await expect(stage(page)).toHaveAttribute("data-state", "playing", { timeout: 30_000 });
+    const canvas = play(page).locator("canvas");
+    await expect(canvas).toHaveCount(1);
+    await expect(stage(page).getByTestId("scene-labels").locator("[data-label]")).toHaveCount(ZONES.length);
+    await canvas.scrollIntoViewIfNeeded();
+    const box = (await canvas.boundingBox())!;
+    // 16:9: the 720 × 900 scene fills the canvas height, centered between side bands.
+    const scale = box.height / SCENE.height;
+    const tap = async (id: string) => {
+      const zone = ZONES.find((z) => z.id === id)!;
+      await page.mouse.click(box.x + (box.width - SCENE.width * scale) / 2 + zone.x * scale, box.y + zone.y * scale);
+    };
+    await tap("dead-fish");
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+    await expect(stage(page).getByTestId("text-panel")).toContainText("Peces muertos flotando");
+    await tap("caiman");
+    await expect(stage(page).getByTestId("text-panel")).toContainText("Yacaré asoleándose");
   });
 
   test('"Aprendelo jugando" from the sheet opens that game with the sheet\'s portal', async ({ page }) => {

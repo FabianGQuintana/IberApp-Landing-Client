@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import type { ReviewProps } from "@/lib/games/contract";
 import { TOTAL, type ObservationSummary } from "@/lib/games/water-signs/rules";
 import { QUESTION } from "@/lib/games/water-signs/meta";
+import { playEffect } from "@/lib/games/shared/sound";
+import { SOUNDS } from "@/lib/games/water-signs/sounds";
 
 // Phase 3 of water-signs, "El rastro" (specification): one question about where all of it came from. It cannot be
 // skipped, it does not score (meta.hitsFrom "game"), and the explanation is always shown, with a heading that never
@@ -22,7 +24,7 @@ const feedbackOf = (option: string) => ({
   explanation: QUESTION.explanation,
 });
 
-export function Review({ summary, onAnswer, onDone }: ReviewProps) {
+export function Review({ summary, audio, onAnswer, onDone }: ReviewProps) {
   const [result] = useState(() => resultOf(summary));
   const [answer, setAnswer] = useState<string | null>(null);
   const next = useRef<HTMLButtonElement>(null);
@@ -34,6 +36,7 @@ export function Review({ summary, onAnswer, onDone }: ReviewProps) {
   const choose = (option: string) => {
     if (answer !== null) return;
     setAnswer(option);
+    playEffect(audio, option === QUESTION.answer ? SOUNDS.right : SOUNDS.wrong);
     const { heading, explanation } = feedbackOf(option);
     onAnswer({ hit: option === QUESTION.answer, announcement: `${heading}. ${explanation}` });
   };
