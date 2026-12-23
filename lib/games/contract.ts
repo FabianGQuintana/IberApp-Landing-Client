@@ -24,6 +24,8 @@ const resultShape = {
   total: z.number().int().min(0),
   /** Points; games without points report score = hits. */
   score: z.number().int().min(0),
+  /** Lost plays (completed false): which way it was lost, a key of meta.outcomes. Absent otherwise. */
+  outcome: z.string().min(1).max(40).optional(),
 };
 const hitsWithinTotal = (r: { hits: number; total: number }) => r.hits <= r.total;
 
@@ -87,6 +89,11 @@ export interface GameMeta {
   stillWithoutInput?: boolean;
   /** The game plays sound effects (E3b): the wrapper creates its AudioContext and shows the mute button. */
   sounds?: boolean;
+  /**
+   * Games that can be lost: the result screen of a lost play (completed false) with result.outcome, by outcome. It
+   * replaces the usual title and score, and "Jugar de nuevo" reads "Intentar de nuevo".
+   */
+  outcomes?: Record<string, { title: string; text: string }>;
 }
 
 /**

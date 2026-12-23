@@ -587,7 +587,9 @@ function GameStageView({ id, entry, title, portal, onReport, devOptions }: ViewP
   const showCounter = !!meta?.counterLabel && !!counter && inPlay;
   const showPanel = !!meta?.textPanel && (inPlay || state === "review");
   // The empty screen replaces the usual title and score (G1: no result-score) when meta's condition holds.
-  const empty = !!result && (meta?.emptyResult?.when === "hits" ? result.hits === 0 : result.total === 0);
+  // A lost play (completed false with a known outcome) gets its own screen, ahead of the empty one.
+  const lost = (!!result && !result.completed && result.outcome && meta?.outcomes?.[result.outcome]) || null;
+  const empty = !lost && !!result && (meta?.emptyResult?.when === "hits" ? result.hits === 0 : result.total === 0);
 
   return (
     <section
@@ -704,9 +706,13 @@ function GameStageView({ id, entry, title, portal, onReport, devOptions }: ViewP
             {state === "result" && result && (
               <Panel>
                 <h4 ref={resultTitleRef} data-testid="result-title" tabIndex={-1} className="title-display m-0 text-[clamp(26px,3.4vw,40px)] leading-none text-head">
-                  {empty ? (meta.emptyResult?.title ?? EMPTY_TITLE) : result.completed ? "¡Desafío completo!" : "Fin de la partida"}
+                  {lost ? lost.title : empty ? (meta.emptyResult?.title ?? EMPTY_TITLE) : result.completed ? "¡Desafío completo!" : "Fin de la partida"}
                 </h4>
-                {empty ? (
+                {lost ? (
+                  <p data-testid="result-lost" data-outcome={result.outcome} className="m-0 max-w-[56ch] text-[17px] leading-snug">
+                    {lost.text}
+                  </p>
+                ) : empty ? (
                   <p data-testid="result-empty" className="m-0 max-w-[56ch] text-[17px] leading-snug">
                     {meta.emptyResult?.text ?? EMPTY_TEXT}
                   </p>
@@ -716,7 +722,7 @@ function GameStageView({ id, entry, title, portal, onReport, devOptions }: ViewP
                   </p>
                 )}
                 {/* The empty title stands in for the score (user decision, G1): no score line. */}
-                {!empty && (
+                {!empty && !lost && (
                   <p data-testid="result-score" className="title-display m-0 text-[clamp(22px,2.6vw,30px)] leading-none text-head">
                     {result.score} {meta.pointsLabel ?? "puntos"}
                   </p>
@@ -732,7 +738,7 @@ function GameStageView({ id, entry, title, portal, onReport, devOptions }: ViewP
                   >
                     Reportar
                   </StageButton>
-                  <StageButton onClick={start}>Jugar de nuevo</StageButton>
+                  <StageButton onClick={start}>{lost ? "Intentar de nuevo" : "Jugar de nuevo"}</StageButton>
                 </div>
               </Panel>
             )}
@@ -758,7 +764,7 @@ function GameStageView({ id, entry, title, portal, onReport, devOptions }: ViewP
                 </span>{" "}
                 {meta.collectLabel ?? "recolectados"}
               </p>
-            ) : (
+            ) : lost && state === "result" ? null : (
               <p className="m-0 text-[15px] text-mute">
                 <span data-testid="score" className="font-semibold text-fg">
                   {hits} / {denominator}

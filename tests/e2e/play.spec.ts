@@ -43,6 +43,24 @@ test.describe("desktop 1440", () => {
     await expect(play(page).locator("canvas")).toHaveCount(1);
   });
 
+  test("Canales limpios can be lost: without paddling the kayak sinks or the channel gets polluted", async ({ page }) => {
+    test.setTimeout(120_000);
+    await toPlay(page);
+    await stage(page).getByTestId("difficulty-fast").click();
+    await stage(page).getByRole("button", { name: "Empezar", exact: true }).click();
+    await expect(stage(page)).toHaveAttribute("data-state", "playing", { timeout: 30_000 });
+    await expect(stage(page).getByTestId("counter")).toHaveText("0 / 5");
+    if (process.env.SHOT_RUN) {
+      await page.waitForTimeout(9_000);
+      await play(page).locator("canvas").screenshot({ path: process.env.SHOT_RUN });
+    }
+    const lost = stage(page).getByTestId("result-lost");
+    await expect(lost).toBeVisible({ timeout: 70_000 });
+    await expect(lost).toHaveAttribute("data-outcome", /^(sunk|polluted)$/);
+    await expect(stage(page).getByRole("button", { name: "Intentar de nuevo" })).toBeVisible();
+    if (process.env.SHOT_LOST) await stage(page).screenshot({ path: process.env.SHOT_LOST });
+  });
+
   test("Señales del agua: marking a zone of the scene shows what it is", async ({ page }) => {
     await toPlay(page);
     await play(page).locator('[data-game-card="water-signs"]').click();
