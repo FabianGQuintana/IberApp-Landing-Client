@@ -290,6 +290,8 @@ Fase 4: los reportes se guardan en `localStorage`. Fase 6: Server Action + Postg
 - **Canales limpios se puede perder:** el kayak aguanta 3 golpes (corazones arriba a la izquierda) y se hunde al tercero; además, si se escapan demasiados residuos (4 en Tranquilo y Normal, 5 en Rápido; contador “residuos escapados”) el canal queda contaminado. Una partida perdida termina con `completed: false`, puntaje 0 y `result.outcome` (`sunk` o `polluted`), sin clasificación. El contrato suma `GameMeta.outcomes` (pantalla propia por forma de perder) y `GameResult.outcome`; el progreso guardado prefiere una partida completa ante un empate. Los números están en `DIFFICULTY` de `lib/games/clean-channels/data.ts`.
 - **Pendiente:** el arte nuevo de Canales limpios (pala y reemplazos). Entran copiando archivos a `public/games/<id>/` (y, para Señales del agua, las coordenadas en `lib/games/water-signs/hotspots.ts`), sin cambiar código.
 
+- **Pantalla final:** ya no tiene el botón “Reportar” (llevaba a Valorar, que es para turistas). En su lugar hay un **ranking por juego** (`components/games/Ranking.tsx`, `lib/storage/game-ranking.ts`): al terminar una partida completa con puntos que entra en el top 5, se pide un apodo (nunca el nombre real) y queda guardado solo en el dispositivo (`localStorage["ibera-games-ranking"]`).
+
 ### Qué se conserva (estructura: contrato con el resto de la página)
 
 Esto **sí** se respeta, porque otras secciones dependen de ello:
