@@ -182,9 +182,19 @@ export const SYNTH: Record<AnimalId, Voice> = {
 
 /**
  * Animals with a real recording in assets-src/night-voices/ (copied to public/games/night-voices/ by the build). Only
- * these are requested, so a missing file never costs a request. Empty: every voice is synthesized.
+ * these are requested, so a missing file never costs a request; an animal left out uses its synthesized voice (also
+ * the fallback while a recording is still loading or fails to decode). Authors and licenses: assets-src/night-voices/README.md.
  */
-export const RECORDINGS: readonly AnimalId[] = [];
+export const RECORDINGS: readonly AnimalId[] = [
+  "urutau",
+  "barn-owl",
+  "great-horned-owl",
+  "pauraque",
+  "limpkin",
+  "maned-wolf",
+  "frogs",
+  "lapwing",
+];
 
 /** A recording for `id` under assetBase, decoded, or null when there is none (the synthesized voice is used). */
 export async function loadRecording(audio: GameAudio, assetBase: string, id: AnimalId): Promise<AudioBuffer | null> {
@@ -198,8 +208,8 @@ export async function loadRecording(audio: GameAudio, assetBase: string, id: Ani
   }
 }
 
-/** Plays a decoded recording now (at most `maxSeconds`). Returns its length in seconds. */
-export function playRecording(audio: GameAudio, buffer: AudioBuffer, maxSeconds = 6): number {
+/** Plays a decoded recording now (at most `maxSeconds`). Returns its length in seconds and a stop (short fade out). */
+export function playRecording(audio: GameAudio, buffer: AudioBuffer, maxSeconds = 6): { seconds: number; stop: () => void } {
   const { context, output } = audio;
   const source = context.createBufferSource();
   source.buffer = buffer;
@@ -213,5 +223,14 @@ export function playRecording(audio: GameAudio, buffer: AudioBuffer, maxSeconds 
   source.onended = () => [source, gain].forEach((n) => n.disconnect());
   source.start(at);
   source.stop(at + seconds);
-  return seconds;
+  const stop = () => {
+    if (context.state === "closed") return;
+    const now = context.currentTime;
+    if (now >= at + seconds) return;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setValueAtTime(gain.gain.value, now);
+    gain.gain.linearRampToValueAtTime(0, now + 0.2);
+    source.stop(now + 0.2);
+  };
+  return { seconds, stop };
 }

@@ -44,6 +44,28 @@ test.describe("desktop 1440", () => {
     await expect(stage(page).getByTestId("text-panel")).toContainText(/^(¡Sí! Era|No, era)/);
   });
 
+  test("Voces de la noche shows its animal gallery: eight real photos, voices that play, and credits", async ({ page }) => {
+    await toPlay(page);
+    await expect(play(page).getByTestId("night-gallery")).toHaveCount(0);
+    await play(page).locator('[data-game-card="night-voices"]').click();
+    const gallery = play(page).getByTestId("night-gallery");
+    await gallery.scrollIntoViewIfNeeded();
+    await expect(gallery.locator("[data-gallery-animal]")).toHaveCount(8);
+    await expect(gallery.locator("img")).toHaveCount(8);
+    await expect(gallery.getByRole("link", { name: /CC/ })).toHaveCount(16);
+    for (const id of ["urutau", "barn-owl", "great-horned-owl", "pauraque", "limpkin", "maned-wolf", "frogs", "lapwing"]) {
+      const response = await page.request.get(`/games/night-voices/${id}.mp3`);
+      expect(response.ok(), id).toBe(true);
+      expect((await response.body()).byteLength, id).toBeGreaterThan(10_000);
+    }
+    const button = gallery.locator('[data-gallery-play="lapwing"]');
+    await button.click();
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await button.click();
+    await expect(button).toHaveAttribute("aria-pressed", "false");
+    if (process.env.SHOT_GALLERY) await gallery.screenshot({ path: process.env.SHOT_GALLERY });
+  });
+
   test('"Empezar" in Canales limpios mounts one canvas', async ({ page }) => {
     await toPlay(page);
     await stage(page).getByRole("button", { name: "Empezar", exact: true }).click();

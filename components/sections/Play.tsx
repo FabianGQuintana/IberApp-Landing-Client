@@ -1,6 +1,7 @@
 "use client";
 
 import { GameStage } from "@/components/games/GameStage";
+import { AnimalGallery } from "@/components/games/night-voices/AnimalGallery";
 import { useLanding } from "@/context/LandingContext";
 import { SECTION_IDS } from "@/lib/data/copy";
 import { GAMES } from "@/lib/data/games";
@@ -14,6 +15,7 @@ import { useGameProgress } from "@/lib/storage/game-progress";
 // (all four play now; a coming-soon entry would show "Próximamente"). Changing topic fades in the DOM (opacity only):
 // the wrapper is keyed by game, so the previous game is destroyed before the next one can mount. Nothing here moves
 // per frame, nothing has a transform and nothing carries data-cursor (the game's area keeps the native cursor).
+// With Voces de la noche open, its animal gallery (real photos and voices, with credits) follows the stage.
 export function Play() {
   const { gameId, openGame, portalId: sheetPortalId } = useLanding();
   const progress = useGameProgress();
@@ -70,6 +72,12 @@ export function Play() {
         <div className="mx-auto w-full max-w-[1180px]">
           <GameStage gameId={gameId} portalId={portalId} />
         </div>
+
+        {gameId === "night-voices" && (
+          <div className="mx-auto w-full max-w-[1180px]">
+            <AnimalGallery />
+          </div>
+        )}
       </div>
     </section>
   );
