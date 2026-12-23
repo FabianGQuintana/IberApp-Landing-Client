@@ -145,6 +145,11 @@ export interface GameConfig {
   onRunEnd: (summary: unknown) => void;
   /** Unrecoverable error. */
   onError: (error: unknown) => void;
+  /**
+   * Games with an overlay: the state its DOM layer shows (e.g. the names of this round's options). Opaque to the
+   * wrapper, which hands it to the Overlay as `state`. Once per change, never per frame.
+   */
+  onOverlay?: (state: unknown) => void;
 }
 
 /**
@@ -301,8 +306,13 @@ export interface ReviewModule {
  * C15). The wrapper renders it filling the stage, with pointer-events off; it measures its own box (the canvas fills
  * it: same proportion) and places itself with the pure helpers of shared/layout and shared/scene-fit.
  */
+export interface OverlayProps {
+  /** The last state the game reported with onOverlay (undefined until it reports one). */
+  state?: unknown;
+}
+
 export interface OverlayModule {
-  Overlay: ComponentType;
+  Overlay: ComponentType<OverlayProps>;
 }
 
 export interface ReadyEntry {

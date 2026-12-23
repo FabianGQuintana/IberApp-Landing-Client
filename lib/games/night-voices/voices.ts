@@ -1,0 +1,177 @@
+import type { GameAudio } from "@/lib/games/contract";
+import type { AnimalId } from "./data";
+
+// The animals' voices. A real recording is used when public/games/night-voices/<id>.mp3 exists (see
+// assets-src/night-voices/README.md for sources and licenses); otherwise each voice is synthesized here with Web Audio
+// (oscillators, filtered noise and envelopes), so the game always works with no files and no network. No Phaser here.
+
+/** Builds the voice on the context, starting at `at` (context seconds). Returns its length in seconds. */
+type Voice = (audio: GameAudio, at: number) => number;
+
+const SILENT = 0.0001;
+
+function tone(
+  audio: GameAudio,
+  at: number,
+  { type = "sine", from, to, ms, volume = 0.25, vibrato = 0, filter }: { type?: OscillatorType; from: number; to?: number; ms: number; volume?: number; vibrato?: number; filter?: number },
+) {
+  const { context, output } = audio;
+  const seconds = ms / 1000;
+  const osc = context.createOscillator();
+  const gain = context.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(from, at);
+  if (to !== undefined) osc.frequency.exponentialRampToValueAtTime(to, at + seconds);
+  let last: AudioNode = osc;
+  const extra: AudioNode[] = [];
+  if (vibrato) {
+    const lfo = context.createOscillator();
+    const depth = context.createGain();
+    lfo.frequency.value = 6;
+    depth.gain.value = vibrato;
+    lfo.connect(depth).connect(osc.frequency);
+    lfo.start(at);
+    lfo.stop(at + seconds);
+    extra.push(lfo, depth);
+  }
+  if (filter) {
+    const lp = context.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = filter;
+    last.connect(lp);
+    last = lp;
+    extra.push(lp);
+  }
+  gain.gain.setValueAtTime(SILENT, at);
+  gain.gain.exponentialRampToValueAtTime(volume, at + Math.min(0.04, seconds / 4));
+  gain.gain.setValueAtTime(volume, at + seconds * 0.7);
+  gain.gain.exponentialRampToValueAtTime(SILENT, at + seconds);
+  last.connect(gain).connect(output);
+  osc.onended = () => [osc, gain, ...extra].forEach((n) => n.disconnect());
+  osc.start(at);
+  osc.stop(at + seconds);
+}
+
+let noiseBuffer: AudioBuffer | null = null;
+function noise(audio: GameAudio, at: number, { ms, low, high, volume = 0.3 }: { ms: number; low: number; high: number; volume?: number }) {
+  const { context, output } = audio;
+  if (!noiseBuffer || noiseBuffer.sampleRate !== context.sampleRate) {
+    noiseBuffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
+    const data = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  const seconds = ms / 1000;
+  const source = context.createBufferSource();
+  source.buffer = noiseBuffer;
+  const band = context.createBiquadFilter();
+  band.type = "bandpass";
+  band.frequency.value = Math.sqrt(low * high);
+  band.Q.value = Math.sqrt(low * high) / (high - low);
+  const gain = context.createGain();
+  gain.gain.setValueAtTime(SILENT, at);
+  gain.gain.exponentialRampToValueAtTime(volume, at + 0.05);
+  gain.gain.exponentialRampToValueAtTime(volume * 0.5, at + seconds * 0.6);
+  gain.gain.exponentialRampToValueAtTime(SILENT, at + seconds);
+  source.connect(band).connect(gain).connect(output);
+  source.onended = () => [source, band, gain].forEach((n) => n.disconnect());
+  source.start(at);
+  source.stop(at + seconds);
+}
+
+export const SYNTH: Record<AnimalId, Voice> = {
+  // Five descending, wavering notes.
+  urutau: (audio, at) => {
+    const notes = [760, 640, 560, 480, 400];
+    notes.forEach((f, i) => tone(audio, at + i * 0.62, { from: f, to: f * 0.94, ms: 520, vibrato: 6, volume: 0.22 }));
+    return notes.length * 0.62;
+  },
+  // A long rough screech.
+  "barn-owl": (audio, at) => {
+    noise(audio, at, { ms: 1_300, low: 2_200, high: 5_500, volume: 0.45 });
+    noise(audio, at + 1.8, { ms: 1_100, low: 2_400, high: 6_000, volume: 0.4 });
+    return 2.9;
+  },
+  // Deep hoots: hu, hu-hu, huuu.
+  "great-horned-owl": (audio, at) => {
+    const beats: [number, number][] = [
+      [0, 260],
+      [0.55, 180],
+      [0.8, 180],
+      [1.15, 700],
+    ];
+    for (const [t, ms] of beats) tone(audio, at + t, { from: 300, to: 270, ms, volume: 0.32, filter: 900 });
+    return 1.9;
+  },
+  // "cu-ri-áo", twice.
+  pauraque: (audio, at) => {
+    for (const offset of [0, 1.4]) {
+      tone(audio, at + offset, { from: 1_300, ms: 110, volume: 0.2 });
+      tone(audio, at + offset + 0.18, { from: 1_500, to: 2_500, ms: 380, volume: 0.22 });
+      tone(audio, at + offset + 0.56, { from: 2_500, to: 1_600, ms: 380, volume: 0.2 });
+    }
+    return 2.4;
+  },
+  // A loud wailing "carrr-ao", twice.
+  limpkin: (audio, at) => {
+    for (const offset of [0, 1.2]) {
+      tone(audio, at + offset, { type: "sawtooth", from: 900, to: 1_350, ms: 320, volume: 0.18, vibrato: 60, filter: 2_600 });
+      tone(audio, at + offset + 0.32, { type: "sawtooth", from: 1_350, to: 700, ms: 520, volume: 0.18, filter: 2_200 });
+    }
+    return 2.1;
+  },
+  // A low hoarse "uoh", three times, slowly.
+  "maned-wolf": (audio, at) => {
+    for (const offset of [0, 1.1, 2.2]) {
+      tone(audio, at + offset, { type: "sawtooth", from: 210, to: 150, ms: 480, volume: 0.3, filter: 700 });
+      noise(audio, at + offset, { ms: 420, low: 200, high: 900, volume: 0.12 });
+    }
+    return 2.8;
+  },
+  // A chorus of short "tuc" pulses, two voices.
+  frogs: (audio, at) => {
+    for (let i = 0; i < 18; i++) tone(audio, at + i * 0.13, { from: 520, to: 440, ms: 40, volume: 0.28 });
+    for (let i = 0; i < 12; i++) tone(audio, at + 0.06 + i * 0.19, { from: 760, to: 640, ms: 45, volume: 0.2 });
+    return 2.4;
+  },
+  // A sharp, rapid "teu-teu-teu".
+  lapwing: (audio, at) => {
+    for (let i = 0; i < 7; i++) tone(audio, at + i * 0.2, { type: "square", from: 2_300, to: 1_800, ms: 120, volume: 0.09 });
+    return 1.5;
+  },
+};
+
+/**
+ * Animals with a real recording in assets-src/night-voices/ (copied to public/games/night-voices/ by the build). Only
+ * these are requested, so a missing file never costs a request. Empty: every voice is synthesized.
+ */
+export const RECORDINGS: readonly AnimalId[] = [];
+
+/** A recording for `id` under assetBase, decoded, or null when there is none (the synthesized voice is used). */
+export async function loadRecording(audio: GameAudio, assetBase: string, id: AnimalId): Promise<AudioBuffer | null> {
+  if (!RECORDINGS.includes(id)) return null;
+  try {
+    const response = await fetch(`${assetBase}${id}.mp3`);
+    if (!response.ok) return null;
+    return await audio.context.decodeAudioData(await response.arrayBuffer());
+  } catch {
+    return null;
+  }
+}
+
+/** Plays a decoded recording now (at most `maxSeconds`). Returns its length in seconds. */
+export function playRecording(audio: GameAudio, buffer: AudioBuffer, maxSeconds = 6): number {
+  const { context, output } = audio;
+  const source = context.createBufferSource();
+  source.buffer = buffer;
+  const gain = context.createGain();
+  const seconds = Math.min(buffer.duration, maxSeconds);
+  const at = context.currentTime;
+  gain.gain.setValueAtTime(1, at);
+  gain.gain.setValueAtTime(1, at + seconds - 0.25);
+  gain.gain.linearRampToValueAtTime(0, at + seconds);
+  source.connect(gain).connect(output);
+  source.onended = () => [source, gain].forEach((n) => n.disconnect());
+  source.start(at);
+  source.stop(at + seconds);
+  return seconds;
+}

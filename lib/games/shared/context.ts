@@ -68,6 +68,8 @@ export interface GameContext {
   /** Secondary counter (E2): reports onCounter when the value changed. */
   counter(value: number, max: number): void;
   announce(text: string): void;
+  /** Games with an overlay: what its DOM layer shows (config.onOverlay). Once per change. */
+  overlay(state: unknown): void;
   /** Single-phase games: reports onComplete once (total defaults to meta.total, score to hits) and stops all input. */
   complete(result: { completed: boolean; hits: number; total?: number; score?: number; outcome?: string }): void;
   /** Run games: reports onRunEnd once with an opaque summary for the review, and stops all input. */
