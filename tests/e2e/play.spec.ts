@@ -114,6 +114,32 @@ test.describe("desktop 1440", () => {
     await expect(lost).toHaveAttribute("data-outcome", "glow");
   });
 
+  test("finishing a game asks for a nickname and puts it in that game's ranking", async ({ page }) => {
+    await toPlay(page);
+    await play(page).locator('[data-game-card="water-signs"]').click();
+    await stage(page).getByRole("button", { name: "Empezar", exact: true }).click();
+    await expect(stage(page)).toHaveAttribute("data-state", "playing", { timeout: 30_000 });
+    const canvas = play(page).locator("canvas");
+    await canvas.scrollIntoViewIfNeeded();
+    const box = (await canvas.boundingBox())!;
+    const scale = box.height / SCENE.height;
+    for (const zone of ZONES.filter((z) => z.kind === "signal")) {
+      await page.mouse.click(box.x + (box.width - SCENE.width * scale) / 2 + zone.x * scale, box.y + zone.y * scale);
+    }
+    await stage(page).getByTestId("review-option-landfill").click();
+    await stage(page).getByTestId("review-next").click();
+    await expect(stage(page).getByTestId("result-title")).toHaveText("¡Desafío completo!");
+    await expect(stage(page).getByRole("button", { name: "Reportar" })).toHaveCount(0);
+    const ranking = stage(page).getByTestId("ranking");
+    await expect(ranking.getByTestId("ranking-row")).toHaveCount(0);
+    await expect(ranking.getByTestId("ranking-nick")).toHaveValue("");
+    await ranking.getByTestId("ranking-nick").fill("Pancho");
+    await ranking.getByTestId("ranking-save").click();
+    await expect(ranking.locator('[data-testid="ranking-row"][data-mine]')).toContainText("Pancho");
+    await expect(ranking.getByTestId("ranking-nick")).toHaveCount(0);
+    if (process.env.SHOT_RANK) await stage(page).screenshot({ path: process.env.SHOT_RANK });
+  });
+
   test('"Aprendelo jugando" from the sheet opens that game with the sheet\'s portal', async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "Ver portal San Nicolás" }).click();
