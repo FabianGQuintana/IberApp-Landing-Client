@@ -57,6 +57,8 @@ export class NightScene extends Phaser.Scene {
   private misses = 0;
   private score = 0;
   private recordings = new Map<AnimalId, AudioBuffer>();
+  /** Stops the recording that is sounding, if any (answering cuts it, so the right/wrong sound is heard). */
+  private stopVoice: (() => void) | null = null;
   private drawnWave = -1;
   private layers!: { back: Phaser.GameObjects.Graphics; spot: Phaser.GameObjects.Graphics; ui: Phaser.GameObjects.Graphics };
 
@@ -72,9 +74,9 @@ export class NightScene extends Phaser.Scene {
     this.layers = { back: this.add.graphics(), spot: this.add.graphics(), ui: this.add.graphics() };
     const audio = context.audio;
     if (audio) {
-      for (const round of this.outing.rounds) {
-        loadRecording(audio, context.assetBase, round.answer).then((buffer) => {
-          if (buffer) this.recordings.set(round.answer, buffer);
+      for (const id of new Set(this.outing.rounds.map((round) => round.answer))) {
+        loadRecording(audio, context.assetBase, id).then((buffer) => {
+          if (buffer) this.recordings.set(id, buffer);
         });
       }
     }
@@ -109,7 +111,10 @@ export class NightScene extends Phaser.Scene {
       this.layout();
     });
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);
+      this.stopVoice?.();
+    });
     this.layout();
     context.counter(0, DIFFICULTY[this.outing.difficulty].maxMisses);
     context.ready();
@@ -186,7 +191,14 @@ export class NightScene extends Phaser.Scene {
     const id = this.current().answer;
     const recording = this.recordings.get(id);
     const at = audio.context.currentTime + 0.02;
-    const seconds = recording ? playRecording(audio, recording) : SYNTH[id](audio, at);
+    let seconds: number;
+    if (recording) {
+      const played = playRecording(audio, recording);
+      seconds = played.seconds;
+      this.stopVoice = played.stop;
+    } else {
+      seconds = SYNTH[id](audio, at);
+    }
     this.voiceEnds = this.stepper.time() + seconds * 1000;
   }
 
@@ -250,6 +262,8 @@ export class NightScene extends Phaser.Scene {
   private endRound() {
     const context = gameContext(this);
     this.phase = "answered";
+    this.stopVoice?.();
+    this.stopVoice = null;
     const round = this.current();
     context.overlay({ options: round.options.map((id) => ANIMALS[id].name), answer: round.options.indexOf(round.answer), picked: this.picked } satisfies NightOverlayState);
     const lost = this.misses >= DIFFICULTY[this.outing.difficulty].maxMisses;

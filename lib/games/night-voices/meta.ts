@@ -17,7 +17,7 @@ export interface AnimalInfo {
 export const ANIMALS: Record<AnimalId, AnimalInfo> = {
   urutau: {
     name: "Urutaú",
-    sound: "Un lamento de cinco notas que van bajando, como un llanto.",
+    sound: "Un lamento de notas largas que van bajando, como un llanto.",
     fact: "El urutaú pasa el día inmóvil sobre una rama, tan camuflado que parece parte del tronco. De noche canta su lamento: por eso le dicen \"el pájaro fantasma\".",
   },
   "barn-owl": {
