@@ -69,7 +69,7 @@ export interface GameContext {
   counter(value: number, max: number): void;
   announce(text: string): void;
   /** Single-phase games: reports onComplete once (total defaults to meta.total, score to hits) and stops all input. */
-  complete(result: { completed: boolean; hits: number; total?: number; score?: number }): void;
+  complete(result: { completed: boolean; hits: number; total?: number; score?: number; outcome?: string }): void;
   /** Run games: reports onRunEnd once with an opaque summary for the review, and stops all input. */
   runEnd(summary: unknown): void;
   fail(error: unknown): void;

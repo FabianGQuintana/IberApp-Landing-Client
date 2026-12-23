@@ -3,8 +3,10 @@ import type { GameMeta } from "@/lib/games/contract";
 // clean-channels (Canales limpios): kayak run collecting floating waste, then classifying it (user specification,
 // G1·0 decisions). Pure data: no Phaser. Every text is the user's (11/10/2026), copied literally.
 //
-// `completed` is always true when the run ends (the game cannot be lost). `total` = waste collected, `hits` = waste
-// classified into the right bin, `score` = points of the waste classified right (the damage avoided).
+// The run can be lost (user, 23/12/2026): the kayak sinks after its hull takes DIFFICULTY.hull hits, or the channel is
+// lost when DIFFICULTY.maxEscaped pieces get away. A lost run ends with completed false, score 0 and result.outcome
+// ("sunk" | "polluted", meta.outcomes), without the classification. A finished run is completed: `total` = waste
+// collected, `hits` = waste classified into the right bin, `score` = points of the waste classified right.
 
 export type BinId = "recyclable" | "organic" | "general" | "special";
 export type WasteId = "batteries" | "oily-container" | "styrofoam" | "glass-bottle" | "pet-bottle" | "can" | "fruit-peel";
@@ -81,8 +83,9 @@ export const WASTE: Record<WasteId, WasteInfo> = {
 
 export const meta: GameMeta = {
   instructions: [
-    "Remá por el canal y recolectá los residuos que flotan. Los camalotes y los troncos solo te sacuden: no restan nada.",
-    "Al final del recorrido vas a clasificar cada residuo que juntaste en uno de cuatro contenedores.",
+    "Remá por el canal y recolectá los residuos que flotan. Esquivá los camalotes y los troncos: el kayak aguanta 3 golpes y al tercero se hunde.",
+    "Tampoco dejes pasar mucha basura: si se escapan demasiados residuos, el canal queda contaminado y perdés.",
+    "Si llegás al final del recorrido, vas a clasificar cada residuo que juntaste en uno de cuatro contenedores.",
   ],
   controls: {
     pointer: "Mantené apretado sobre el canal y mové el puntero o el dedo hacia los costados: el kayak lo sigue.",
@@ -109,6 +112,18 @@ export const meta: GameMeta = {
     text: "Movete con las flechas o arrastrando el dedo para cruzarte con los residuos antes de que pasen de largo. En modo Tranquilo vienen más espaciados.",
   },
   pointsLabel: "puntos de daño evitado",
-  // Four synthesized effects (sounds.ts): the wrapper owns the audio and shows the mute button (G1b).
+  // Synthesized effects (sounds.ts): the wrapper owns the audio and shows the mute button (G1b).
   sounds: true,
+  // Waste that got away, out of the most the difficulty allows (DIFFICULTY.maxEscaped): at the max the run is lost.
+  counterLabel: "residuos escapados",
+  outcomes: {
+    sunk: {
+      title: "¡El kayak se hundió!",
+      text: "Chocaste demasiadas veces contra camalotes y troncos. En el estero hay que remar atento: mirá lo que viene y movete antes. Probá de nuevo.",
+    },
+    polluted: {
+      title: "El canal quedó contaminado",
+      text: "Se escaparon demasiados residuos y siguieron viaje por el agua hasta la laguna. Cada uno que se escapa termina dañando a la fauna del Iberá. Probá de nuevo.",
+    },
+  },
 };
